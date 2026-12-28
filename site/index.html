@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Autonomous 1:10 Ackermann RC Vehicle — Interactive Navigation &amp; Benchmark Explorer</title>
+<meta name="description" content="Interactive Hybrid A* smoothing, C2 Cubic B-Spline trajectory explorer, and 7-track Gazebo benchmark comparison for an encoderless 1:10 Ackermann autonomous RC vehicle." />
+<style>
+  :root {
+    --bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --surface-2: #F8FAFC;
+    --surface-hover: #F1F5F9;
+    --border: #DCE3EA;
+    --border-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+
+    --emerald: #047857;
+    --emerald-bright: #059669;
+    --emerald-soft: #ECFDF5;
+    --emerald-border: #A7F3D0;
+
+    --blue: #1D4ED8;
+    --blue-bright: #2563EB;
+    --blue-soft: #EFF6FF;
+    --blue-border: #BFDBFE;
+
+    --amber: #B45309;
+    --amber-bright: #D97706;
+    --amber-soft: #FFFBEB;
+    --amber-border: #FDE68A;
+
+    --crimson: #B91C1C;
+    --crimson-bright: #DC2626;
+    --crimson-soft: #FEF2F2;
+    --crimson-border: #FECACA;
+
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0B1120;
+    --surface: #111827;
+    --surface-2: #162032;
+    --surface-hover: #1E293B;
+    --border: #243247;
+    --border-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --muted: #94A3B8;
+
+    --emerald: #10B981;
+    --emerald-bright: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.12);
+    --emerald-border: rgba(16, 185, 129, 0.35);
+
+    --blue: #60A5FA;
+    --blue-bright: #3B82F6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --blue-border: rgba(59, 130, 246, 0.35);
+
+    --amber: #FBBF24;
+    --amber-bright: #F59E0B;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --amber-border: rgba(245, 158, 11, 0.35);
+
+    --crimson: #F87171;
+    --crimson-bright: #EF4444;
+    --crimson-soft: rgba(239, 68, 68, 0.14);
+    --crimson-border: rgba(239, 68, 68, 0.35);
+
+    --code-bg: #090E1A;
+    --code-ink: #E2E8F0;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+  }
+
+  /* Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--emerald);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn, a.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:hover, a.btn:hover { background: var(--surface-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--emerald-bright);
+    border-color: var(--emerald-bright);
+    color: #fff;
+  }
+  .btn-dark {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  .btn-dark:hover { opacity: 0.9; background: var(--ink); }
+
+  /* Main Container */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px 20px 44px;
+  }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 960px) {
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 540px) {
+    .kpi-strip { grid-template-columns: 1fr; }
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 15px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .kpi-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .kpi-value {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .kpi-value .accent { color: var(--emerald); }
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Primary Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .tab-btn.active {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(4, 120, 87, 0.25);
+  }
+  .tab-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.15);
+    color: inherit;
+  }
+  .tab-btn.active .tab-badge {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards & Grids */
+  .grid-2-asym {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .grid-2-eq {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .grid-2-asym, .grid-2-eq { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-md);
+  }
+  .card + .card { margin-top: 16px; }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  canvas.interactive { cursor: crosshair; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12.5px;
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--ink-2);
+  }
+  .ctrl-group label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  input[type="range"] {
+    accent-color: var(--emerald);
+    cursor: pointer;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--emerald);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+  select {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  /* Legends & Stats */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 3.5px; border-radius: 2px; display: inline-block; }
+  .swatch-dashed {
+    width: 16px;
+    height: 0;
+    border-top: 2.5px dashed;
+    display: inline-block;
+  }
+  .dot-sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .mini-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 640px) {
+    .mini-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  .mini-stat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .mini-stat .val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--emerald);
+  }
+  .mini-stat.red .val { color: var(--crimson); }
+  .mini-stat.blue .val { color: var(--blue); }
+  .mini-stat.amber .val { color: var(--amber); }
+  .mini-stat .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Status & Code Boxes */
+  .status-banner {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    line-height: 1.45;
+  }
+  .st-ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+  .st-blk { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
+  .st-frz { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+
+  .formula-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 11px 13px;
+    border-radius: 8px;
+    margin-top: 10px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .formula-box .kw { color: #6EE7B7; font-weight: 700; }
+  .formula-box .num { color: #FCD34D; font-weight: 700; }
+  .formula-box .bad { color: #FCA5A5; font-weight: 700; }
+  .formula-box .cmt { color: #94A3B8; }
+
+  .callout {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    background: var(--emerald-soft);
+    border-left: 4px solid var(--emerald);
+    padding: 10px 13px;
+    border-radius: 0 8px 8px 0;
+    margin-top: 12px;
+  }
+  .callout strong { color: var(--ink); }
+
+  /* Track Pills */
+  .track-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .pill:hover { background: var(--surface-hover); color: var(--ink); }
+  .pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  .pill.highlight {
+    border-color: var(--amber-border);
+  }
+
+  /* Variant Metric Cards inside Benchmark */
+  .variant-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 720px) {
+    .variant-grid { grid-template-columns: 1fr; }
+  }
+  .v-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  .v-card.p1 { border-top-color: #D97706; }
+  .v-card.p2 { border-top-color: #2563EB; }
+  .v-card.p3 { border-top-color: #059669; }
+  .v-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .v-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .badge-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .badge-ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+  .badge-fail { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
+  .badge-warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-row .mk { color: var(--muted); }
+  .metric-row .mv { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .metric-row .mv.best { color: var(--emerald); }
+
+  /* Full Benchmark Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.num, tbody td.num { text-align: right; }
+  tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  tbody tr { cursor: pointer; transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface-hover); }
+  tbody tr.selected-track { background: var(--emerald-soft); }
+  tbody tr.summary-row {
+    background: var(--surface-2);
+    font-weight: 700;
+    cursor: default;
+  }
+  td.best-cell { color: var(--emerald); font-weight: 700; }
+
+  .tag-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  footer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px 20px 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  footer a { color: var(--emerald); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17c2-6 5-10 8-10s6 4 8 10"/>
+          <circle cx="12" cy="7" r="2"/>
+          <circle cx="5" cy="17" r="2"/>
+          <circle cx="19" cy="17" r="2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Autonomous 1:10 Ackermann RC Vehicle</h1>
+        <p>Interactive Trajectory Planning &amp; 7-Track Gazebo Benchmark Explorer &bull; ROS 2 Jazzy / C++17</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="themeToggle" class="btn" type="button" title="Toggle light/dark theme">
+        <span id="themeIcon">&#9790;</span> <span id="themeLabel">Dark Mode</span>
+      </button>
+      <a class="btn btn-primary" href="https://github.com/rem421/autonomous-rc-vehicle" target="_blank" rel="noopener noreferrer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.42.36.78 1.06.78 2.14v3.18c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        GitHub Repository
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Engineering Summary KPIs -->
+  <section class="kpi-strip" aria-label="Verified System Performance Summary">
+    <div class="kpi-card">
+      <span class="kpi-label">7-Track Completion</span>
+      <span class="kpi-value"><span class="accent">7 / 7</span> (100%)</span>
+      <span class="kpi-sub">Only Custom 3D Hybrid A* solves Track 5 dead-end trap</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Planning Latency (C++17)</span>
+      <span class="kpi-value"><span class="accent">0.21–4.45</span> ms</span>
+      <span class="kpi-sub">B-Spline 0.21–0.92 ms &bull; Hybrid A* 1.55–4.45 ms (Nav2: 265–1420 ms)</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Steering Smoothness</span>
+      <span class="kpi-value"><span class="accent">&minus;54.5%</span> |&delta;&#775;|</span>
+      <span class="kpi-sub">0 jerks (B-Spline) &amp; 1 jerk (Hybrid A*) vs. 56 in Nav2 A*</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Onboard Compute (RPi 5)</span>
+      <span class="kpi-value"><span class="accent">8.1%</span> CPU &bull; 57&deg;C</span>
+      <span class="kpi-sub">263.4 MB RAM (7-node stack) &bull; &lt;0.30 ms loop &bull; 500 ms watchdog</span>
+    </div>
+  </section>
+
+  <!-- Primary Interactive Mode Switcher -->
+  <nav class="tabs" role="tablist" aria-label="Interactive Views">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="hybrid">
+      1. Hybrid A* Step 6 Smoothing <span class="tab-badge">Cusp + 3-pt Chassis</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="bspline">
+      2. C&sup2; Cubic B-Spline Explorer <span class="tab-badge">Eigen3 + Curvature</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="benchmark">
+      3. 7-Track Gazebo Benchmark <span class="tab-badge">21 Real Runs</span>
+    </button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 1: HYBRID A* STEP 6 ITERATIVE INTRA-SEGMENT SMOOTHING              -->
+  <!-- ====================================================================== -->
+  <section id="panel-hybrid" class="panel active" role="tabpanel">
+    <div class="grid-2-asym">
+      <!-- Left: Main Path Canvas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Hybrid A* Step 6: Iterative Intra-Segment Smoothing</h2>
+            <p class="card-sub">Exact simulation of <code>hybrid_astar_node.cpp</code> (lines 480–517): reverse (z = &minus;0.02) &rarr; frozen CUSP &rarr; forward (z = +0.02)</p>
+          </div>
+          <span class="card-sub">Click any waypoint to inspect in loupe &rarr;</span>
+        </div>
+
+        <canvas id="hybridMainCanvas" class="interactive" width="840" height="490"></canvas>
+
+        <div class="controls">
+          <div class="ctrl-group">
+            <strong>Iteration:</strong>
+            <input id="hIterSlider" type="range" min="0" max="6" step="1" value="0" style="width:120px;" />
+            <strong id="hIterVal" style="color:var(--emerald);min-width:42px;">0 / 6</strong>
+          </div>
+          <button id="hBtnStep" class="btn btn-primary" type="button">+1 Iteration</button>
+          <button id="hBtnPlay" class="btn btn-dark" type="button">&#9654; Animate 0&rarr;6</button>
+          <button id="hBtnReset" class="btn" type="button">Reset (0)</button>
+          <div class="ctrl-group">
+            <label>
+              <input id="hChkCol" type="checkbox" checked />
+              <span>Collision test <code>isPoseValid()</code> (cost &ge; 62)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="leg-item"><span class="swatch-dashed" style="border-color:#94A3B8;"></span> Raw 6-arc path (iter 0)</span>
+          <span class="leg-item"><span class="swatch" style="background:#059669;"></span> Forward (smoothed)</span>
+          <span class="leg-item"><span class="swatch-dashed" style="border-color:#2563EB;"></span> Reverse (smoothed)</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#D97706;"></span> Frozen: START / CUSP / GOAL</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#DC2626;"></span> Move blocked by obstacle (&ge; 62)</span>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="val" id="hStIter">0 / 6</div><div class="lbl">Current Iteration</div></div>
+          <div class="mini-stat blue"><div class="val" id="hStMoved">0</div><div class="lbl">Points Shifted</div></div>
+          <div class="mini-stat red"><div class="val" id="hStBlocked">0</div><div class="lbl">Blocked Moves (&ge; 62)</div></div>
+          <div class="mini-stat amber"><div class="val" id="hStMaxSteer">0.0&deg;</div><div class="lbl">Peak |&delta;| (L = 0.26 m)</div></div>
+        </div>
+      </div>
+
+      <!-- Right: Zoom Loupe -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Point Inspection Loupe: P<sub>i</sub> Update Step</h2>
+            <p class="card-sub" id="hPtLabel">Point P_15 (Forward z = +0.02)</p>
+          </div>
+        </div>
+
+        <canvas id="hybridZoomCanvas" width="460" height="305"></canvas>
+
+        <div class="controls" style="margin-top:10px;">
+          <div class="ctrl-group" style="width:100%;justify-content:space-between;">
+            <span>Select waypoint <code>i</code>:</span>
+            <input id="hPtSlider" type="range" min="0" max="23" step="1" value="15" style="flex:1;" />
+            <strong id="hPtIdxVal" style="min-width:26px;text-align:right;">15</strong>
+          </div>
+        </div>
+
+        <div id="hPtStatus" class="status-banner st-ok">...</div>
+        <div id="hFormulaBox" class="formula-box"></div>
+
+        <div class="callout">
+          <strong>Why 6 iterative passes &times; 35% instead of a single 100% jump?</strong><br />
+          Moving directly to the neighbor midpoint (100%) snaps corners inward like a stretched rubber band straight into obstacle corners. Applying a gentle <strong>35%</strong> Gauss-Seidel step over <strong>6 passes</strong> irons out discrete 3-steer stair-steps while <code>isPoseValid()</code> freezes each waypoint right before the <code>cost &ge; 62</code> exclusion halo. Frozen cusp endpoints preserve sharp three-point reversals.
+        </div>
+      </div>
+    </div>
+
+    <!-- Curvature & Ackermann Steering Sparkline for Tab 1 -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Ackermann Steering Demand &delta;<sub>i</sub> = arctan(L &middot; &kappa;<sub>i</sub>) Along Path (Wheelbase L = 0.26 m)</h2>
+          <p class="card-sub">Step through iterations 0 &rarr; 6 above to watch high-frequency discrete steering spikes collapse before reaching the SG-5010 servo</p>
+        </div>
+        <div class="legend" style="margin-top:0;">
+          <span class="leg-item"><span class="swatch-dashed" style="border-color:#94A3B8;"></span> Raw Path (Iter 0)</span>
+          <span class="leg-item"><span class="swatch" style="background:#059669;"></span> Current Iteration</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#D97706;"></span> Selected P<sub>i</sub> / Cusp</span>
+        </div>
+      </div>
+      <canvas id="hybridCurvCanvas" width="1280" height="175"></canvas>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 2: C2 CUBIC B-SPLINE PATH SMOOTHING EXPLORER                       -->
+  <!-- ====================================================================== -->
+  <section id="panel-bspline" class="panel" role="tabpanel">
+    <div class="grid-2-asym">
+      <!-- Left: B-Spline 2D Costmap Canvas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">C&sup2; Cubic B-Spline Smoother &amp; Costmap Safety Backoff</h2>
+            <p class="card-sub">Live browser port of <code>bspline_trajectory_node.cpp</code>: solves <code>(I + &lambda; D<sub>2</sub><sup>T</sup> D<sub>2</sub>) P = Q</code> with &lambda; = 25&middot;s&sup2; &amp; Cox-de Boor k = 3</p>
+          </div>
+        </div>
+
+        <canvas id="bsplineMainCanvas" width="840" height="470"></canvas>
+
+        <div class="controls">
+          <div class="ctrl-group">
+            <strong>Scenario:</strong>
+            <select id="bsScenario">
+              <option value="corner90">Track 2 — 90&deg; Corridor Turn</option>
+              <option value="chicane">Track 3 — Tight S-Bend Chicane</option>
+              <option value="obstacles">Track 4 — Pillar Obstacle Corridor</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <strong>Smoothing <code>s</code>:</strong>
+            <input id="bsSliderS" type="range" min="0" max="0.6" step="0.05" value="0.50" style="width:115px;" />
+            <strong id="bsValS" style="color:var(--blue);min-width:36px;">0.50</strong>
+          </div>
+          <div class="ctrl-group">
+            <label>
+              <input id="bsAutoBackoff" type="checkbox" checked />
+              <span>Auto safety backoff (<code>s: s&rarr;0</code>, cost &lt; 50)</span>
+            </label>
+          </div>
+          <div class="ctrl-group">
+            <label>
+              <input id="bsShowCtrl" type="checkbox" checked />
+              <span>Show control points <strong>P</strong></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="controls" style="margin-top:8px;">
+          <div class="ctrl-group">
+            <strong>Lateral Accel Cap <code>a<sub>y,max</sub></code>:</strong>
+            <input id="bsSliderAy" type="range" min="0.25" max="0.80" step="0.01" value="0.46" style="width:120px;" />
+            <strong id="bsValAy" style="color:var(--emerald);min-width:68px;">0.46 m/s&sup2;</strong>
+          </div>
+          <span class="card-sub" style="margin:0;">Target cruise v<sub>max</sub> = 0.60 m/s &bull; Speed governor: v(s) = min(v<sub>max</sub>, &radic;(a<sub>y,max</sub> / |&kappa;|))</span>
+        </div>
+
+        <div class="legend">
+          <span class="leg-item"><span class="swatch-dashed" style="border-color:#D97706;"></span> Raw Nav2 A* grid path (<strong>Q</strong>)</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#6366F1;"></span> Solved control points (<strong>P</strong>)</span>
+          <span class="leg-item"><span class="swatch" style="background:#2563EB;"></span> C&sup2; Cubic B-Spline (5 cm sampling)</span>
+          <span class="leg-item"><span class="swatch" style="background:rgba(220,38,38,0.45);height:10px;"></span> Forbidden costmap halo (cost &ge; 50)</span>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-stat blue"><div class="val" id="bsStEffS">0.50</div><div class="lbl">Effective s (&lambda; = 6.25)</div></div>
+          <div class="mini-stat"><div class="val" id="bsStKRed">-0%</div><div class="lbl">Peak |&kappa;| Reduction</div></div>
+          <div class="mini-stat amber"><div class="val" id="bsStMaxDelta">0.0&deg;</div><div class="lbl">Peak |&delta;| (B-Spline)</div></div>
+          <div class="mini-stat"><div class="val" id="bsStSafe">SAFE</div><div class="lbl">Costmap Check (&lt; 50)</div></div>
+        </div>
+      </div>
+
+      <!-- Right: Curvature & Speed Profile Charts -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Curvature Continuity &amp; Regulated Speed Profile</h2>
+            <p class="card-sub">Comparing discrete A* grid corners vs. C&sup2; Cubic B-Spline along arc length</p>
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px;">1. Ackermann Steering Angle &delta;(s) [&deg;] — Raw A* (amber) vs. C&sup2; B-Spline (blue)</div>
+        <canvas id="bsCurvCanvas" width="480" height="175"></canvas>
+
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin:12px 0 5px;">2. Regulated Velocity Profile v(s) [m/s] under a<sub>y,max</sub></div>
+        <canvas id="bsVelCanvas" width="480" height="165"></canvas>
+
+        <div id="bsStatusBanner" class="status-banner st-ok">...</div>
+        <div id="bsFormulaBox" class="formula-box"></div>
+
+        <div class="callout">
+          <strong>Why C&sup2; continuity cuts lap times by up to 22.7%:</strong><br />
+          Grid A* produces 45&deg;/90&deg; kinks with curvature spikes that force Regulated Pure Pursuit to brake sharply and jerk the steering servo (56 jerks across 6 tracks). Solving <code>(I + &lambda; D<sub>2</sub><sup>T</sup> D<sub>2</sub>) P = Q</code> with pinned endpoints and evaluating a cubic B-Spline guarantees continuous steering rate <code>&delta;&#775;</code> in <strong>0.21–0.92 ms</strong> on Raspberry Pi 5.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 3: 7-TRACK GAZEBO BENCHMARK COMPARISON DASHBOARD                   -->
+  <!-- ====================================================================== -->
+  <section id="panel-benchmark" class="panel" role="tabpanel">
+    <!-- Track Selector Pills -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h2 class="card-title">7-Track Gazebo Harmonic Benchmark Suite (<code>suite_final_7tracks_ay046</code>)</h2>
+          <p class="card-sub">21 logged runs at 20 Hz with active <code>slam_toolbox</code> &amp; EKF &bull; Select any track to inspect exact SDF walls, real trajectories, and telemetry</p>
+        </div>
+        <div class="legend" style="margin-top:0;">
+          <span class="leg-item"><span class="dot-sw" style="background:#D97706;"></span> P1 Nav2 A* Baseline</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#2563EB;"></span> P2 Custom C&sup2; B-Spline</span>
+          <span class="leg-item"><span class="dot-sw" style="background:#059669;"></span> P3 Custom 3D Hybrid A*</span>
+        </div>
+      </div>
+
+      <div id="trackPills" class="track-pills" role="group" aria-label="Track selector"></div>
+
+      <div class="grid-2-asym">
+        <!-- Left: Real Gazebo Trajectory Replay Canvas -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <strong id="bmTrackTitle" style="font-size:14.5px;color:var(--ink);">Track 5 — Dead-End Trap</strong>
+            <span id="bmTrackScenario" style="font-size:12px;color:var(--muted);">Nonholonomic cul-de-sac</span>
+          </div>
+          <canvas id="bmTrajCanvas" width="840" height="465"></canvas>
+
+          <div class="controls">
+            <button id="bmBtnPlay" class="btn btn-primary" type="button">&#9654; Replay Side-by-Side</button>
+            <button id="bmBtnReset" class="btn" type="button">Full Paths</button>
+            <div class="ctrl-group">
+              <span>t:</span>
+              <input id="bmTimeSlider" type="range" min="0" max="100" step="0.5" value="100" style="width:130px;" />
+              <strong id="bmTimeVal" class="mono" style="min-width:52px;">Full</strong>
+            </div>
+            <div class="ctrl-group">
+              <label><input id="bmShowP1" type="checkbox" checked /> <span style="color:#D97706;font-weight:700;">P1 Nav2</span></label>
+              <label><input id="bmShowP2" type="checkbox" checked /> <span style="color:#2563EB;font-weight:700;">P2 B-Spline</span></label>
+              <label><input id="bmShowP3" type="checkbox" checked /> <span style="color:#059669;font-weight:700;">P3 Hybrid A*</span></label>
+            </div>
+          </div>
+
+          <p id="bmTrackDesc" class="callout" style="margin-top:10px;margin-bottom:0;"></p>
+        </div>
+
+        <!-- Right: Per-Track Metric Cards & Real Telemetry Time-Series -->
+        <div>
+          <div id="bmVariantCards" class="variant-grid"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:13px;color:var(--ink);">Recorded Telemetry Over Time (20 Hz CSV)</strong>
+            <div style="display:flex;gap:6px;">
+              <button id="bmPlotSteer" class="btn btn-dark" type="button" style="padding:4px 9px;font-size:11.5px;">Steering &delta;(t)</button>
+              <button id="bmPlotVel" class="btn" type="button" style="padding:4px 9px;font-size:11.5px;">Velocity v(t)</button>
+            </div>
+          </div>
+          <canvas id="bmTelemCanvas" width="520" height="235"></canvas>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;" id="bmTelemHint">
+            Negative velocity on Track 5 shows P3 Hybrid A* reversing cleanly out of the dead-end bay before shifting forward at the cusp.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cross-Track Comparative Grouped Bar Chart -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Cross-Track Comparison Across All 7 Tracks</h2>
+          <p class="card-sub">Switch metric below to compare P1 Nav2 A*, P2 C&sup2; B-Spline, and P3 3D Hybrid A* across the entire suite</p>
+        </div>
+        <div class="ctrl-group" style="margin:0;">
+          <strong>Metric:</strong>
+          <select id="bmBarMetric">
+            <option value="time_s">Lap / Completion Time [s] (lower = faster)</option>
+            <option value="rms_cte_cm">Active-Motion RMS Cross-Track Error [cm] (lower = tighter)</option>
+            <option value="steer_deg_s">Mean Steering Rate |&delta;&#775;| [&deg;/s] (lower = smoother)</option>
+            <option value="plan_ms">Planning Latency [ms, log scale] (lower = faster)</option>
+            <option value="loop_ms">Control Loop Latency [ms] (50 ms budget @ 20 Hz)</option>
+            <option value="clearance_cm">Minimum 360&deg; LiDAR Clearance [cm] (higher = safer)</option>
+          </select>
+        </div>
+      </div>
+      <canvas id="bmBarCanvas" width="1320" height="285"></canvas>
+    </div>
+
+    <!-- Complete 21-Run Verified Results Table -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Complete 21-Run Verified Benchmark Table</h2>
+          <p class="card-sub">Exact metrics from <code>results_manifest.csv</code> &amp; 20 Hz telemetry logs &bull; Click any track row to inspect its Gazebo trajectories above</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Track</th>
+              <th>Variant</th>
+              <th>Status</th>
+              <th class="num">Time [s]</th>
+              <th class="num">Dist [m]</th>
+              <th class="num">RMS CTE* [cm]</th>
+              <th class="num">Max CTE [cm]</th>
+              <th class="num">|&delta;&#775;| [&deg;/s]</th>
+              <th class="num">|&delta;&#775;| [rad/s]</th>
+              <th class="num">Jerks (&gt;120&deg;/s)</th>
+              <th class="num">Plan [ms]</th>
+              <th class="num">Loop [ms]</th>
+              <th class="num">Min LiDAR [cm]</th>
+            </tr>
+          </thead>
+          <tbody id="bmTableBody"></tbody>
+        </table>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0;">
+        *RMS CTE &amp; Mean Steering Rate [&deg;/s] are evaluated over active motion (|v| &gt; 0.015 m/s) matching thesis Table 5.1; Dist [m], all-sample steering rates [rad/s], and exact 2-decimal lap times match the all-sample CSV telemetry and <code>results_manifest.csv</code>. Summary averages are computed across the 6 tracks completed by all three planners (T1–T4, T6, T7); total jerks are summed across those 6 tracks.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>
+    <strong>Autonomous 1:10 Ackermann RC Vehicle</strong> &mdash; B.Sc. Chassis &amp; RF Platform + M.Sc. Encoderless ROS 2 Autonomy (AGH University of Krakow)
+  </div>
+  <div>
+    Zero external dependencies &bull; Pure HTML5 Canvas &amp; JS &bull;
+    <a href="https://github.com/rem421/autonomous-rc-vehicle" target="_blank" rel="noopener noreferrer">github.com/rem421/autonomous-rc-vehicle</a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+
+/* ==========================================================================
+   VERIFIED 7-TRACK GAZEBO BENCHMARK DATASET (EMBEDDED FROM CSV + SDF)
+   ========================================================================== */
+const BENCHMARK_TRACKS = [{"id":1,"name":"Track 1 \u2014 Speed","short":"T1 Speed","scenario":"High-speed straights & sweeping turns","desc":"Long straights and gentle curves testing sustained speed stability, yaw damping, and tracking accuracy.","waypoints":4,"boxes":[[3.8,-1.2,10.2,0.12,0.0],[3.8,3.2,10.2,0.12,0.0],[-1.2,1.0,0.12,4.4,0.0],[8.8,1.0,0.12,4.4,0.0],[3.4,1.0,5.6,0.45,0.0],[2.0,-1.05,0.18,0.22,0.0],[5.2,-1.05,0.18,0.22,0.0],[3.6,3.05,0.18,0.22,0.0]],"cyls":[],"variants":{"p1":{"status":"SUCCESS","reached":4,"total":4,"time_s":26.2,"dist_m":15.82,"rms_cte_cm":7.2,"rms_cte_all_cm":6.7,"max_cte_cm":38.2,"steer_deg_s":12.2,"steer_rad_s":0.19,"jerks":6,"plan_ms":393.0,"loop_ms":0.17,"clearance_cm":43.5,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.4,-0.0,0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.6,0.0,0.0,0.0,0.0],[2.0,0.0,0.0,0.0,0.0],[2.4,0.0,0.0,0.0,0.0],[2.8,0.0,0.0,0.0,0.0],[3.2,0.03,0.0,0.65,0.016],[3.6,0.27,0.0,0.65,-0.014],[4.0,0.53,0.01,0.65,-0.013],[4.4,0.79,0.01,0.65,-0.002],[4.8,1.05,0.01,0.65,-0.0],[5.2,1.32,0.01,0.65,0.002],[5.6,1.57,0.01,0.65,0.002],[6.0,1.83,0.01,0.65,0.001],[6.4,2.09,0.01,0.65,-0.0],[6.8,2.36,0.01,0.65,-0.0],[7.2,2.61,0.01,0.65,-0.0],[7.6,2.87,0.01,0.65,-0.0],[8.0,3.13,0.01,0.65,-0.0],[8.4,3.4,0.01,0.65,-0.0],[8.8,3.66,0.01,0.65,-0.0],[9.2,3.92,0.01,0.65,-0.0],[9.6,4.18,0.01,0.65,-0.0],[10.0,4.43,0.01,0.65,-0.0],[10.39,4.7,0.01,0.65,-0.0],[10.77,4.93,0.01,0.65,-0.0],[11.17,5.19,0.01,0.62,-0.028],[11.57,5.46,0.01,0.65,0.415],[11.97,5.71,0.05,0.65,0.276],[12.37,5.92,0.16,0.65,-0.211],[12.77,6.15,0.29,0.65,-0.16],[13.16,6.38,0.37,0.65,0.085],[13.56,6.63,0.45,0.65,0.177],[13.96,6.85,0.56,0.65,0.071],[14.36,7.06,0.7,0.65,-0.037],[14.76,7.28,0.85,0.65,0.013],[15.14,7.46,0.96,0.38,0.05],[15.53,7.56,1.03,0.37,0.5],[15.93,7.67,1.14,0.4,0.5],[16.33,7.76,1.27,0.3,0.5],[16.73,7.78,1.39,0.3,0.5],[17.13,7.77,1.51,0.3,0.5],[17.53,7.74,1.62,0.31,0.5],[17.92,7.67,1.73,0.32,0.5],[18.32,7.57,1.82,0.34,0.5],[18.72,7.37,1.89,0.65,0.319],[19.13,7.13,1.9,0.65,-0.019],[19.52,6.87,1.86,0.65,-0.131],[19.92,6.62,1.87,0.65,-0.081],[20.3,6.38,1.89,0.65,-0.008],[20.7,6.13,1.92,0.65,0.038],[21.1,5.87,1.94,0.65,-0.018],[21.5,5.61,1.96,0.65,-0.004],[21.9,5.35,1.98,0.65,-0.016],[22.3,5.09,2.0,0.65,-0.021],[22.7,4.84,2.03,0.65,-0.004],[23.1,4.58,2.06,0.59,-0.123],[23.5,4.39,2.09,0.65,0.232],[23.9,4.15,2.15,0.65,0.354],[24.3,3.92,2.18,0.65,0.166],[24.7,3.68,2.14,0.65,-0.236],[25.09,3.42,2.11,0.65,-0.169],[25.48,3.17,2.12,0.65,-0.003],[25.88,2.93,2.15,0.65,0.154],[26.28,2.67,2.15,0.65,0.028],[26.68,2.41,2.13,0.65,-0.103],[27.08,2.15,2.12,0.65,-0.043],[27.48,1.9,2.13,0.65,0.012],[27.88,1.64,2.14,0.65,0.024],[28.28,1.39,2.14,0.65,0.013],[28.68,1.12,2.14,0.65,0.002],[29.08,0.86,2.14,0.65,-0.024],[29.48,0.65,2.14,0.4,-0.041],[29.88,0.56,2.14,0.0,0.0],[30.28,0.56,2.14,0.0,0.0],[30.68,0.56,2.14,0.0,0.0],[30.88,0.56,2.14,0.0,0.0]]},"p2":{"status":"SUCCESS","reached":4,"total":4,"time_s":23.7,"dist_m":15.05,"rms_cte_cm":18.2,"rms_cte_all_cm":16.8,"max_cte_cm":63.4,"steer_deg_s":4.7,"steer_rad_s":0.07,"jerks":0,"plan_ms":0.55,"loop_ms":0.14,"clearance_cm":46.0,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.35,-0.0,0.0,0.0,0.0],[0.7,0.0,-0.0,0.0,0.0],[1.05,0.0,-0.0,0.0,0.0],[1.4,0.0,0.0,0.0,0.0],[1.75,0.0,-0.0,0.0,0.0],[2.1,0.0,-0.0,0.0,0.0],[2.45,0.0,-0.0,0.0,0.0],[2.8,0.0,-0.0,0.0,0.0],[3.15,0.01,0.0,0.28,0.016],[3.5,0.18,0.0,0.65,0.002],[3.85,0.39,0.0,0.65,0.004],[4.2,0.63,0.0,0.65,0.001],[4.54,0.84,0.0,0.65,-0.0],[4.89,1.06,0.01,0.65,-0.002],[5.23,1.31,0.01,0.65,-0.002],[5.58,1.51,0.01,0.65,-0.002],[5.93,1.76,0.01,0.65,-0.002],[6.28,1.97,0.01,0.65,-0.001],[6.63,2.22,0.01,0.65,0.002],[6.97,2.42,0.01,0.65,0.0],[7.32,2.64,0.01,0.65,-0.0],[7.67,2.88,0.01,0.65,-0.001],[8.02,3.1,0.01,0.65,-0.001],[8.37,3.35,0.01,0.65,-0.001],[8.72,3.55,0.01,0.65,-0.001],[9.06,3.79,0.01,0.65,-0.0],[9.42,4.01,0.01,0.65,-0.0],[9.77,4.25,0.01,0.65,-0.0],[10.11,4.46,0.01,0.65,-0.0],[10.45,4.69,0.01,0.65,-0.002],[10.79,4.93,0.01,0.65,0.111],[11.14,5.14,0.02,0.65,0.095],[11.48,5.35,0.04,0.65,0.064],[11.82,5.57,0.07,0.65,0.041],[12.16,5.79,0.12,0.65,0.043],[12.51,6.0,0.18,0.65,0.062],[12.86,6.23,0.24,0.65,0.082],[13.21,6.44,0.32,0.65,0.085],[13.55,6.64,0.41,0.65,0.073],[13.9,6.84,0.52,0.65,0.057],[14.25,7.03,0.64,0.65,0.143],[14.6,7.2,0.75,0.47,0.499],[14.95,7.3,0.86,0.47,0.5],[15.3,7.38,1.01,0.47,0.5],[15.65,7.39,1.16,0.48,0.472],[16.0,7.35,1.32,0.49,0.469],[16.34,7.27,1.46,0.49,0.468],[16.68,7.15,1.56,0.5,0.454],[17.03,6.96,1.65,0.65,0.153],[17.38,6.76,1.68,0.65,0.058],[17.73,6.52,1.69,0.65,0.004],[18.08,6.31,1.69,0.65,-0.027],[18.43,6.08,1.71,0.65,-0.045],[18.78,5.86,1.72,0.65,-0.053],[19.13,5.65,1.75,0.65,-0.048],[19.48,5.42,1.78,0.65,-0.039],[19.83,5.17,1.83,0.65,-0.035],[20.18,4.98,1.88,0.65,-0.038],[20.53,4.73,1.94,0.65,0.194],[20.88,4.54,1.98,0.65,0.129],[21.23,4.29,2.0,0.65,0.06],[21.56,4.1,1.99,0.65,0.017],[21.91,3.87,1.98,0.65,-0.009],[22.25,3.65,1.97,0.65,-0.024],[22.6,3.42,1.96,0.65,-0.029],[22.95,3.2,1.96,0.65,-0.028],[23.3,2.96,1.96,0.65,-0.024],[23.65,2.75,1.97,0.65,-0.017],[24.0,2.51,1.98,0.65,-0.011],[24.35,2.29,1.99,0.65,-0.005],[24.7,2.06,2.01,0.65,-0.001],[25.05,1.84,2.02,0.65,0.002],[25.4,1.6,2.04,0.65,0.004],[25.74,1.38,2.05,0.65,0.001],[26.09,1.18,2.07,0.65,-0.019],[26.43,0.93,2.08,0.65,-0.031],[26.78,0.72,2.1,0.65,-0.046],[27.13,0.5,2.13,0.0,0.0],[27.48,0.48,2.13,0.0,0.0],[27.83,0.48,2.13,0.0,0.0],[28.18,0.48,2.13,0.0,0.0],[28.38,0.48,2.13,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":4,"total":4,"time_s":24.08,"dist_m":15.25,"rms_cte_cm":3.0,"rms_cte_all_cm":2.8,"max_cte_cm":8.9,"steer_deg_s":3.3,"steer_rad_s":0.06,"jerks":0,"plan_ms":2.64,"loop_ms":0.16,"clearance_cm":64.7,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.35,-0.0,-0.0,0.0,0.0],[0.7,0.0,-0.0,0.0,0.0],[1.03,0.0,-0.0,0.0,0.0],[1.38,0.0,-0.0,0.0,0.0],[1.73,0.0,0.0,0.0,0.0],[2.08,0.0,0.0,0.0,0.0],[2.43,0.0,0.0,0.0,0.0],[2.78,0.0,0.0,0.0,0.0],[3.13,0.01,0.0,0.28,-0.0],[3.48,0.18,-0.0,0.65,0.0],[3.82,0.39,-0.0,0.65,0.0],[4.17,0.62,0.0,0.65,-0.0],[4.53,0.83,-0.0,0.65,0.0],[4.88,1.07,-0.0,0.65,0.0],[5.22,1.3,-0.0,0.65,-0.0],[5.57,1.52,-0.0,0.65,0.0],[5.91,1.75,-0.0,0.65,0.0],[6.25,1.97,-0.0,0.65,0.0],[6.6,2.18,-0.0,0.65,-0.0],[6.95,2.43,-0.0,0.65,0.0],[7.3,2.64,-0.0,0.65,0.0],[7.65,2.87,-0.0,0.65,0.0],[7.97,3.08,-0.0,0.65,0.0],[8.28,3.29,0.0,0.65,-0.0],[8.6,3.48,0.0,0.65,0.0],[8.95,3.73,0.0,0.65,0.0],[9.3,3.94,0.0,0.65,-0.0],[9.65,4.18,0.0,0.65,0.0],[9.99,4.41,0.0,0.65,-0.0],[10.34,4.64,0.0,0.65,0.0],[10.69,4.86,0.0,0.65,0.0],[11.03,5.07,0.0,0.65,-0.0],[11.38,5.3,0.0,0.65,-0.0],[11.73,5.54,0.0,0.65,0.001],[12.08,5.77,0.0,0.65,0.026],[12.42,5.99,0.0,0.65,0.097],[12.77,6.22,0.02,0.65,0.164],[13.12,6.44,0.05,0.65,0.175],[13.47,6.66,0.13,0.65,0.147],[13.82,6.85,0.22,0.65,0.112],[14.17,7.04,0.34,0.65,0.077],[14.52,7.22,0.48,0.65,0.265],[14.87,7.37,0.61,0.52,0.411],[15.22,7.47,0.77,0.54,0.395],[15.55,7.53,0.93,0.55,0.374],[15.9,7.53,1.11,0.57,0.358],[16.25,7.49,1.31,0.58,0.34],[16.6,7.39,1.47,0.59,0.33],[16.94,7.24,1.62,0.65,0.273],[17.29,7.05,1.73,0.65,0.199],[17.64,6.84,1.81,0.65,0.129],[17.98,6.61,1.85,0.65,0.075],[18.33,6.4,1.87,0.65,0.034],[18.68,6.17,1.89,0.65,0.009],[19.03,5.94,1.89,0.65,-0.01],[19.38,5.71,1.9,0.65,-0.019],[19.73,5.49,1.91,0.65,-0.023],[20.08,5.25,1.93,0.65,-0.021],[20.4,5.06,1.94,0.65,-0.022],[20.75,4.83,1.97,0.65,0.008],[21.1,4.62,1.99,0.65,0.005],[21.44,4.37,2.02,0.65,0.003],[21.79,4.15,2.04,0.65,0.001],[22.14,3.92,2.06,0.65,0.001],[22.49,3.71,2.08,0.65,0.0],[22.83,3.49,2.1,0.65,-0.0],[23.18,3.26,2.12,0.65,-0.0],[23.53,3.04,2.15,0.65,-0.001],[23.88,2.8,2.17,0.65,-0.001],[24.23,2.59,2.19,0.65,-0.001],[24.58,2.36,2.21,0.65,-0.0],[24.92,2.14,2.23,0.65,-0.0],[25.26,1.92,2.26,0.65,0.0],[25.6,1.7,2.28,0.65,0.012],[25.95,1.46,2.3,0.65,0.071],[26.3,1.26,2.31,0.65,0.116],[26.65,1.02,2.31,0.65,0.154],[27.0,0.8,2.28,0.0,0.0],[27.35,0.77,2.27,0.0,0.0],[27.7,0.77,2.27,0.0,0.0],[28.05,0.77,2.27,0.0,0.0],[28.4,0.77,2.27,0.0,0.0],[28.74,0.77,2.27,0.0,0.0],[28.8,0.77,2.27,0.0,0.0]]}}},{"id":2,"name":"Track 2 \u2014 90\u00b0 Corners","short":"T2 90\u00b0 Corners","scenario":"Tight right-angle corridors","desc":"Successive 90-degree turns exposing corner-cutting tradeoffs between raw A*, C\u00b2 B-Spline, and Ackermann arcs.","waypoints":5,"boxes":[[2.8,-1.2,8.2,0.12,0.0],[2.8,4.2,8.2,0.12,0.0],[-1.2,1.5,0.12,5.4,0.0],[6.8,1.5,0.12,5.4,0.0],[2.9,1.65,4.2,1.8,0.0]],"cyls":[[-0.95,-0.95,0.12]],"variants":{"p1":{"status":"SUCCESS","reached":5,"total":5,"time_s":24.7,"dist_m":15.07,"rms_cte_cm":6.3,"rms_cte_all_cm":5.8,"max_cte_cm":22.5,"steer_deg_s":18.3,"steer_rad_s":0.28,"jerks":10,"plan_ms":278.0,"loop_ms":0.17,"clearance_cm":39.8,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.35,-0.0,-0.0,0.0,0.0],[0.7,0.0,0.0,0.0,0.0],[1.05,0.0,0.0,0.0,0.0],[1.4,0.0,0.0,0.0,0.0],[1.75,0.0,0.0,0.0,0.0],[2.1,0.0,-0.0,0.0,0.0],[2.45,0.0,-0.0,0.0,0.0],[2.8,0.0,-0.0,0.0,0.0],[3.15,0.01,0.0,0.65,0.02],[3.5,0.22,0.0,0.65,-0.01],[3.85,0.43,0.01,0.65,-0.011],[4.2,0.66,0.01,0.65,-0.011],[4.55,0.87,0.01,0.65,-0.001],[4.9,1.11,0.01,0.65,0.002],[5.24,1.34,0.01,0.65,-0.0],[5.59,1.56,0.01,0.65,-0.001],[5.94,1.79,0.01,0.65,-0.002],[6.29,2.01,0.01,0.65,0.0],[6.64,2.24,0.01,0.65,-0.002],[6.99,2.47,0.01,0.65,-0.001],[7.34,2.7,0.01,0.65,0.0],[7.68,2.92,0.01,0.65,0.001],[8.03,3.16,0.01,0.65,0.0],[8.38,3.38,0.01,0.65,0.0],[8.73,3.61,0.01,0.65,0.0],[9.08,3.83,0.01,0.65,0.0],[9.43,4.07,0.01,0.65,0.0],[9.78,4.29,0.01,0.63,-0.026],[10.13,4.47,0.01,0.35,-0.041],[10.46,4.63,0.01,0.53,0.5],[10.82,4.79,0.02,0.58,0.484],[11.17,5.0,0.11,0.65,0.306],[11.52,5.15,0.25,0.65,0.162],[11.87,5.29,0.44,0.65,0.138],[12.21,5.4,0.62,0.65,0.103],[12.56,5.49,0.82,0.65,0.062],[12.91,5.57,1.03,0.65,-0.029],[13.26,5.64,1.23,0.65,0.4],[13.61,5.71,1.44,0.52,0.5],[13.96,5.75,1.61,0.62,0.461],[14.31,5.71,1.82,0.65,-0.047],[14.66,5.62,2.01,0.65,-0.234],[15.01,5.53,2.21,0.65,-0.17],[15.34,5.48,2.42,0.65,0.135],[15.69,5.41,2.63,0.65,0.322],[16.04,5.33,2.82,0.65,0.293],[16.39,5.19,2.98,0.46,0.5],[16.74,5.06,3.08,0.48,0.5],[17.09,4.9,3.14,0.65,0.408],[17.44,4.67,3.13,0.65,-0.214],[17.79,4.46,3.07,0.65,-0.408],[18.14,4.25,3.04,0.65,-0.311],[18.49,4.03,3.06,0.65,0.195],[18.84,3.81,3.11,0.65,0.245],[19.19,3.6,3.13,0.65,0.095],[19.54,3.38,3.11,0.65,-0.102],[19.89,3.16,3.1,0.65,-0.087],[20.24,2.92,3.11,0.65,-0.033],[20.59,2.72,3.13,0.65,0.071],[20.94,2.48,3.15,0.65,0.022],[21.29,2.27,3.16,0.65,-0.02],[21.64,2.04,3.16,0.65,0.006],[21.99,1.81,3.17,0.65,-0.023],[22.33,1.58,3.18,0.65,-0.026],[22.68,1.35,3.2,0.65,0.016],[23.03,1.13,3.21,0.65,-0.014],[23.38,0.9,3.23,0.65,-0.029],[23.73,0.73,3.24,0.34,0.5],[24.08,0.6,3.24,0.33,0.5],[24.43,0.5,3.22,0.34,0.5],[24.78,0.39,3.17,0.38,0.5],[25.13,0.3,3.08,0.43,0.5],[25.46,0.21,2.95,0.58,0.488],[25.8,0.18,2.73,0.65,-0.121],[26.15,0.2,2.53,0.65,-0.375],[26.5,0.22,2.3,0.65,-0.389],[26.85,0.19,2.1,0.65,-0.082],[27.2,0.11,1.88,0.65,0.023],[27.55,0.03,1.69,0.65,0.027],[27.9,-0.04,1.48,0.45,-0.026],[28.25,-0.09,1.36,0.0,0.0],[28.6,-0.09,1.36,0.0,0.0],[28.95,-0.09,1.36,0.0,0.0],[29.3,-0.09,1.36,0.0,0.0],[29.35,-0.09,1.36,0.0,0.0]]},"p2":{"status":"SUCCESS","reached":5,"total":5,"time_s":23.99,"dist_m":15.14,"rms_cte_cm":12.5,"rms_cte_all_cm":11.5,"max_cte_cm":38.5,"steer_deg_s":9.0,"steer_rad_s":0.14,"jerks":0,"plan_ms":0.48,"loop_ms":0.17,"clearance_cm":37.8,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.33,-0.0,0.0,0.0,0.0],[0.68,0.0,0.0,0.0,0.0],[1.03,0.0,-0.0,0.0,0.0],[1.38,0.0,-0.0,0.0,0.0],[1.73,0.0,-0.0,0.0,0.0],[2.07,0.0,-0.0,0.0,0.0],[2.42,0.0,-0.0,0.0,0.0],[2.77,0.0,-0.0,0.0,0.0],[3.12,0.0,-0.0,0.07,0.015],[3.47,0.08,0.0,0.56,0.006],[3.82,0.28,0.0,0.65,0.0],[4.17,0.53,0.0,0.65,0.001],[4.48,0.71,0.01,0.65,-0.001],[4.82,0.96,0.01,0.65,-0.002],[5.17,1.17,0.01,0.65,-0.002],[5.48,1.37,0.01,0.65,-0.002],[5.82,1.6,0.01,0.65,-0.002],[6.17,1.83,0.01,0.65,-0.001],[6.52,2.06,0.01,0.65,-0.001],[6.87,2.28,0.01,0.65,-0.0],[7.21,2.49,0.01,0.65,0.0],[7.56,2.74,0.01,0.65,0.0],[7.9,2.94,0.01,0.65,0.001],[8.25,3.17,0.01,0.65,0.001],[8.6,3.41,0.01,0.65,0.001],[8.95,3.62,0.01,0.65,0.0],[9.28,3.84,0.01,0.65,-0.003],[9.62,4.06,0.01,0.65,0.211],[9.97,4.29,0.03,0.65,0.128],[10.32,4.5,0.07,0.65,0.085],[10.67,4.73,0.14,0.65,0.127],[11.02,4.92,0.21,0.65,0.218],[11.36,5.13,0.34,0.65,0.258],[11.71,5.28,0.48,0.65,0.219],[12.06,5.42,0.67,0.65,0.162],[12.41,5.52,0.86,0.65,0.08],[12.76,5.6,1.08,0.65,0.003],[13.11,5.67,1.28,0.61,0.314],[13.46,5.72,1.49,0.64,0.285],[13.81,5.73,1.69,0.65,0.154],[14.14,5.69,1.9,0.65,0.082],[14.49,5.64,2.12,0.65,0.068],[14.83,5.57,2.33,0.65,0.095],[15.18,5.48,2.53,0.65,0.134],[15.53,5.37,2.74,0.65,0.151],[15.88,5.25,2.91,0.58,0.338],[16.23,5.12,3.05,0.48,0.473],[16.57,4.98,3.14,0.53,0.408],[16.92,4.77,3.18,0.65,0.207],[17.27,4.57,3.18,0.65,0.056],[17.62,4.35,3.14,0.65,-0.009],[17.97,4.14,3.1,0.65,-0.05],[18.32,3.92,3.07,0.65,-0.064],[18.67,3.68,3.05,0.65,-0.06],[18.99,3.47,3.05,0.65,-0.05],[19.33,3.26,3.05,0.65,-0.035],[19.67,3.04,3.06,0.65,-0.024],[20.02,2.81,3.08,0.65,-0.011],[20.37,2.58,3.1,0.65,-0.002],[20.72,2.36,3.12,0.65,0.006],[21.07,2.14,3.14,0.65,0.006],[21.41,1.93,3.16,0.65,0.008],[21.76,1.68,3.18,0.65,0.007],[22.11,1.47,3.2,0.65,0.008],[22.46,1.24,3.22,0.65,0.007],[22.8,1.03,3.23,0.65,-0.002],[23.15,0.79,3.24,0.65,0.17],[23.5,0.6,3.25,0.47,0.488],[23.84,0.44,3.24,0.48,0.47],[24.19,0.3,3.17,0.49,0.467],[24.54,0.19,3.06,0.49,0.468],[24.88,0.1,2.92,0.51,0.425],[25.23,0.06,2.72,0.65,0.143],[25.58,0.07,2.5,0.65,-0.035],[25.93,0.09,2.28,0.65,-0.095],[26.27,0.09,2.06,0.65,-0.131],[26.62,0.09,1.84,0.65,-0.133],[26.97,0.04,1.62,0.65,-0.157],[27.31,-0.03,1.41,0.65,-0.24],[27.66,-0.1,1.27,0.0,0.0],[28.01,-0.1,1.27,0.0,0.0],[28.36,-0.1,1.27,0.0,0.0],[28.69,-0.1,1.27,0.0,0.0],[28.74,-0.1,1.27,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":5,"total":5,"time_s":24.06,"dist_m":15.34,"rms_cte_cm":3.8,"rms_cte_all_cm":3.5,"max_cte_cm":10.4,"steer_deg_s":5.6,"steer_rad_s":0.08,"jerks":1,"plan_ms":1.55,"loop_ms":0.14,"clearance_cm":42.2,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.14,0.0,0.0,0.0,0.0],[0.69,0.0,0.0,0.0,0.0],[1.04,0.0,0.0,0.0,0.0],[1.39,0.0,-0.0,0.0,0.0],[1.74,0.0,0.0,0.0,0.0],[2.09,0.0,0.0,0.0,0.0],[2.44,0.0,-0.0,0.0,0.0],[2.79,0.0,0.0,0.0,0.0],[3.14,0.0,0.0,0.0,0.0],[3.48,0.0,0.0,0.07,-0.0],[3.83,0.08,0.0,0.56,-0.0],[4.15,0.27,-0.0,0.65,-0.0],[4.5,0.5,-0.0,0.65,0.0],[4.85,0.72,-0.0,0.65,0.0],[5.2,0.97,0.0,0.65,-0.0],[5.54,1.18,0.0,0.65,-0.0],[5.89,1.4,0.0,0.65,-0.0],[6.24,1.63,0.0,0.65,0.0],[6.58,1.85,0.0,0.65,-0.0],[6.93,2.09,0.0,0.65,0.0],[7.29,2.31,0.0,0.65,-0.001],[7.62,2.52,0.0,0.65,-0.0],[7.95,2.74,0.0,0.65,0.0],[8.29,2.98,0.0,0.65,-0.0],[8.64,3.2,0.0,0.65,-0.0],[8.99,3.42,0.0,0.65,-0.0],[9.34,3.65,0.0,0.65,-0.0],[9.68,3.87,0.0,0.65,-0.0],[10.03,4.1,0.0,0.65,0.141],[10.38,4.31,0.02,0.65,0.115],[10.72,4.52,0.05,0.65,0.099],[11.06,4.75,0.11,0.65,0.118],[11.41,4.95,0.19,0.65,0.185],[11.75,5.15,0.29,0.65,0.243],[12.1,5.32,0.42,0.65,0.238],[12.45,5.47,0.59,0.65,0.2],[12.77,5.58,0.79,0.65,0.158],[13.12,5.65,0.97,0.65,0.096],[13.46,5.71,1.2,0.65,0.168],[13.8,5.75,1.41,0.65,0.128],[14.15,5.75,1.63,0.65,0.084],[14.5,5.74,1.86,0.65,0.081],[14.83,5.71,2.07,0.65,0.126],[15.18,5.66,2.28,0.65,0.199],[15.53,5.58,2.5,0.65,0.234],[15.87,5.47,2.68,0.65,0.216],[16.21,5.33,2.84,0.65,0.229],[16.56,5.14,2.99,0.65,-0.014],[16.91,4.96,3.11,0.65,0.101],[17.25,4.78,3.21,0.65,0.129],[17.57,4.58,3.31,0.65,0.135],[17.92,4.39,3.37,0.65,0.115],[18.27,4.16,3.43,0.65,0.082],[18.61,3.94,3.46,0.65,0.06],[18.95,3.73,3.48,0.65,0.031],[19.3,3.51,3.49,0.65,0.017],[19.65,3.28,3.49,0.65,-0.001],[19.98,3.06,3.49,0.65,-0.006],[20.33,2.83,3.5,0.65,-0.01],[20.68,2.61,3.5,0.65,-0.011],[21.03,2.38,3.51,0.65,-0.011],[21.37,2.16,3.52,0.65,-0.008],[21.72,1.92,3.54,0.65,-0.006],[22.07,1.7,3.55,0.65,-0.004],[22.39,1.51,3.56,0.65,-0.002],[22.74,1.27,3.58,0.65,0.01],[23.09,1.05,3.59,0.65,0.066],[23.44,0.82,3.6,0.62,0.3],[23.79,0.64,3.59,0.53,0.403],[24.13,0.45,3.53,0.54,0.388],[24.48,0.3,3.43,0.6,0.325],[24.83,0.16,3.26,0.65,0.222],[25.18,0.06,3.07,0.65,0.144],[25.53,-0.01,2.85,0.65,0.078],[25.88,-0.05,2.64,0.65,0.031],[26.23,-0.09,2.42,0.65,0.002],[26.58,-0.12,2.2,0.65,-0.006],[26.93,-0.15,1.97,0.65,-0.023],[27.28,-0.19,1.75,0.65,-0.035],[27.61,-0.22,1.55,0.0,0.0],[27.96,-0.23,1.5,0.0,0.0],[28.31,-0.23,1.5,0.0,0.0],[28.66,-0.23,1.5,0.0,0.0],[29.01,-0.23,1.5,0.0,0.0],[29.26,-0.23,1.5,0.0,0.0]]}}},{"id":3,"name":"Track 3 \u2014 Chicane","short":"T3 Chicane","scenario":"Rapid S-bend direction reversals","desc":"Back-to-back left-right curvature reversals stressing steering rate limits and lateral acceleration caps (ay <= 0.46 m/s\u00b2).","waypoints":4,"boxes":[[3.8,-1.7,9.8,0.12,0.0],[3.8,1.7,9.8,0.12,0.0],[-1.0,0.0,0.12,3.4,0.0],[8.6,0.0,0.12,3.4,0.0],[2.0,0.92,0.4,1.55,0.0],[4.2,-0.92,0.4,1.55,0.0],[6.4,0.92,0.4,1.55,0.0]],"cyls":[],"variants":{"p1":{"status":"SUCCESS","reached":4,"total":4,"time_s":15.77,"dist_m":8.9,"rms_cte_cm":7.6,"rms_cte_all_cm":6.8,"max_cte_cm":24.5,"steer_deg_s":18.1,"steer_rad_s":0.27,"jerks":5,"plan_ms":421.0,"loop_ms":0.25,"clearance_cm":54.7,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.25,-0.0,-0.0,0.0,0.0],[0.5,-0.0,-0.0,0.0,0.0],[0.75,0.0,-0.0,0.0,0.0],[0.99,0.0,-0.0,0.0,0.0],[1.24,0.0,-0.0,0.0,0.0],[1.49,0.0,-0.0,0.0,0.0],[1.73,0.0,-0.0,0.0,0.0],[1.97,0.0,-0.0,0.0,0.0],[2.22,0.0,-0.0,0.0,0.0],[2.47,0.0,-0.0,0.0,0.0],[2.72,0.0,-0.0,0.0,0.0],[2.97,0.0,-0.0,0.0,0.0],[3.22,0.04,-0.0,0.65,-0.28],[3.47,0.18,-0.01,0.65,-0.261],[3.72,0.33,-0.05,0.65,-0.161],[3.97,0.48,-0.1,0.65,-0.066],[4.22,0.63,-0.17,0.65,0.131],[4.47,0.76,-0.23,0.65,0.121],[4.72,0.92,-0.29,0.65,0.032],[4.97,1.07,-0.34,0.65,-0.04],[5.21,1.23,-0.39,0.65,-0.048],[5.46,1.37,-0.44,0.65,-0.06],[5.72,1.52,-0.5,0.65,-0.063],[5.96,1.67,-0.57,0.65,-0.052],[6.21,1.82,-0.64,0.39,0.5],[6.46,1.89,-0.67,0.34,0.5],[6.71,1.98,-0.7,0.34,0.5],[6.96,2.06,-0.72,0.36,0.5],[7.21,2.16,-0.72,0.6,0.476],[7.46,2.29,-0.68,0.65,0.362],[7.71,2.42,-0.6,0.65,0.202],[7.96,2.54,-0.5,0.65,-0.01],[8.21,2.66,-0.39,0.65,-0.143],[8.46,2.77,-0.28,0.65,-0.145],[8.71,2.9,-0.18,0.65,-0.079],[8.96,3.03,-0.1,0.65,-0.003],[9.21,3.17,-0.01,0.65,0.05],[9.46,3.3,0.08,0.65,0.046],[9.71,3.44,0.17,0.65,0.031],[9.96,3.57,0.26,0.65,0.025],[10.2,3.71,0.36,0.65,-0.0],[10.45,3.83,0.45,0.65,-0.007],[10.7,3.96,0.54,0.62,0.037],[10.95,4.07,0.62,0.38,0.085],[11.2,4.13,0.67,0.26,0.098],[11.45,4.19,0.72,0.3,-0.5],[11.7,4.23,0.77,0.3,-0.5],[11.95,4.3,0.81,0.3,-0.5],[12.2,4.37,0.83,0.3,-0.5],[12.45,4.46,0.85,0.36,-0.5],[12.67,4.54,0.86,0.38,-0.5],[12.9,4.61,0.85,0.41,-0.5],[13.15,4.71,0.81,0.47,-0.5],[13.38,4.83,0.74,0.65,-0.237],[13.62,4.92,0.64,0.65,-0.016],[13.83,4.99,0.54,0.65,0.118],[14.07,5.09,0.4,0.65,0.14],[14.3,5.18,0.31,0.65,0.074],[14.52,5.28,0.2,0.65,0.032],[14.74,5.4,0.1,0.65,0.022],[14.96,5.49,0.02,0.65,-0.006],[15.19,5.61,-0.09,0.65,-0.014],[15.43,5.72,-0.19,0.65,-0.003],[15.64,5.83,-0.29,0.65,0.013],[15.87,5.95,-0.39,0.65,0.017],[16.1,6.05,-0.49,0.39,0.5],[16.34,6.12,-0.54,0.35,0.5],[16.58,6.19,-0.58,0.36,0.5],[16.83,6.27,-0.62,0.38,0.5],[17.07,6.38,-0.64,0.56,0.5],[17.32,6.51,-0.64,0.65,0.395],[17.55,6.65,-0.59,0.65,0.22],[17.78,6.78,-0.52,0.65,0.057],[18.02,6.9,-0.44,0.65,-0.124],[18.27,7.04,-0.34,0.65,-0.13],[18.51,7.17,-0.26,0.65,-0.064],[18.76,7.3,-0.19,0.63,0.04],[19.0,7.43,-0.13,0.44,0.073],[19.25,7.5,-0.1,0.0,0.0],[19.5,7.51,-0.09,0.0,0.0],[19.75,7.51,-0.09,0.0,0.0],[20.0,7.51,-0.09,0.0,0.0],[20.25,7.51,-0.09,0.0,0.0],[20.48,7.51,-0.09,0.0,0.0]]},"p2":{"status":"SUCCESS","reached":4,"total":4,"time_s":13.64,"dist_m":8.55,"rms_cte_cm":12.6,"rms_cte_all_cm":11.0,"max_cte_cm":25.5,"steer_deg_s":13.9,"steer_rad_s":0.2,"jerks":0,"plan_ms":0.21,"loop_ms":0.16,"clearance_cm":58.3,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.2,-0.0,0.0,0.0,0.0],[0.4,-0.0,-0.0,0.0,0.0],[0.6,0.0,-0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.4,0.0,0.0,0.0,0.0],[1.59,0.0,0.0,0.0,0.0],[1.79,0.0,0.0,0.0,0.0],[1.99,0.0,0.0,0.0,0.0],[2.19,0.0,0.0,0.0,0.0],[2.39,0.0,0.0,0.0,0.0],[2.59,0.0,0.0,0.0,0.0],[2.79,0.0,0.0,0.0,0.0],[2.99,0.0,0.0,0.0,0.0],[3.19,0.01,-0.0,0.28,-0.248],[3.39,0.08,-0.0,0.56,-0.201],[3.59,0.19,-0.01,0.65,-0.137],[3.79,0.32,-0.03,0.65,-0.112],[3.99,0.44,-0.07,0.65,-0.09],[4.19,0.57,-0.1,0.65,-0.072],[4.39,0.68,-0.15,0.65,-0.049],[4.58,0.8,-0.2,0.65,-0.033],[4.78,0.93,-0.25,0.65,-0.017],[4.98,1.05,-0.3,0.65,-0.006],[5.18,1.17,-0.36,0.65,-0.0],[5.38,1.28,-0.41,0.65,0.004],[5.58,1.41,-0.47,0.65,0.004],[5.78,1.51,-0.52,0.65,0.205],[5.98,1.62,-0.57,0.48,0.472],[6.18,1.71,-0.6,0.48,0.475],[6.38,1.81,-0.63,0.51,0.424],[6.56,1.92,-0.63,0.56,0.361],[6.75,2.0,-0.62,0.65,0.256],[6.95,2.13,-0.59,0.65,0.174],[7.14,2.24,-0.54,0.65,0.13],[7.34,2.35,-0.48,0.65,0.091],[7.54,2.46,-0.41,0.65,0.058],[7.75,2.58,-0.34,0.65,0.04],[7.94,2.68,-0.27,0.65,0.022],[8.15,2.79,-0.2,0.65,0.004],[8.34,2.89,-0.12,0.65,-0.008],[8.54,3.0,-0.03,0.65,-0.02],[8.74,3.1,0.03,0.65,-0.029],[8.94,3.21,0.12,0.65,-0.021],[9.14,3.32,0.18,0.65,-0.028],[9.34,3.42,0.26,0.65,-0.013],[9.54,3.53,0.32,0.65,-0.016],[9.74,3.64,0.4,0.65,-0.001],[9.94,3.75,0.47,0.55,-0.401],[10.13,3.84,0.53,0.48,-0.483],[10.33,3.93,0.57,0.48,-0.473],[10.53,4.02,0.59,0.5,-0.454],[10.73,4.11,0.6,0.53,-0.401],[10.92,4.19,0.59,0.61,-0.311],[11.12,4.32,0.56,0.65,-0.205],[11.31,4.44,0.5,0.65,-0.137],[11.48,4.53,0.45,0.65,-0.095],[11.68,4.64,0.39,0.65,-0.06],[11.88,4.74,0.31,0.65,-0.031],[12.08,4.84,0.25,0.65,-0.016],[12.28,4.95,0.17,0.65,-0.002],[12.48,5.05,0.09,0.65,0.011],[12.68,5.16,0.02,0.65,0.018],[12.87,5.26,-0.06,0.65,0.022],[13.07,5.37,-0.14,0.65,0.022],[13.27,5.48,-0.21,0.65,0.025],[13.47,5.59,-0.29,0.65,0.022],[13.67,5.7,-0.36,0.65,0.021],[13.87,5.8,-0.42,0.65,0.115],[14.07,5.91,-0.49,0.51,0.435],[14.27,6.0,-0.54,0.49,0.464],[14.47,6.09,-0.58,0.52,0.419],[14.66,6.19,-0.6,0.57,0.353],[14.86,6.3,-0.6,0.65,0.241],[15.06,6.44,-0.59,0.65,0.171],[15.26,6.56,-0.55,0.65,0.124],[15.46,6.67,-0.52,0.65,0.086],[15.66,6.79,-0.47,0.65,0.062],[15.86,6.91,-0.42,0.65,0.042],[16.06,7.02,-0.36,0.65,0.035],[16.25,7.12,-0.31,0.65,0.035],[16.44,7.24,-0.25,0.65,0.042],[16.64,7.35,-0.19,0.65,0.052],[16.84,7.46,-0.12,0.65,0.076],[17.04,7.57,-0.06,0.0,0.0],[17.24,7.59,-0.04,0.0,0.0],[17.44,7.59,-0.04,0.0,0.0],[17.64,7.59,-0.04,0.0,0.0],[17.84,7.59,-0.04,0.0,0.0],[18.04,7.59,-0.04,0.0,0.0],[18.24,7.59,-0.04,0.0,0.0],[18.29,7.59,-0.04,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":4,"total":4,"time_s":14.23,"dist_m":8.58,"rms_cte_cm":9.4,"rms_cte_all_cm":8.1,"max_cte_cm":22.3,"steer_deg_s":12.3,"steer_rad_s":0.17,"jerks":0,"plan_ms":1.74,"loop_ms":0.29,"clearance_cm":42.9,"traj":[[0.0,-0.0,-0.0,0.0,0.0],[0.25,-0.0,-0.0,0.0,0.0],[0.5,0.0,-0.0,0.0,0.0],[0.75,0.0,0.0,0.0,0.0],[1.0,0.0,-0.0,0.0,0.0],[1.25,0.0,0.0,0.0,0.0],[1.5,0.0,-0.0,0.0,0.0],[1.75,0.0,-0.0,0.0,0.0],[2.0,0.0,-0.0,0.0,0.0],[2.25,0.0,-0.0,0.0,0.0],[2.5,0.0,0.0,0.0,0.0],[2.75,0.0,-0.0,0.0,0.0],[3.0,0.0,0.0,0.0,0.0],[3.25,0.02,0.0,0.28,-0.0],[3.5,0.14,0.0,0.63,0.0],[3.74,0.29,-0.0,0.65,-0.0],[3.99,0.43,-0.0,0.65,-0.013],[4.25,0.61,-0.0,0.65,-0.051],[4.48,0.76,-0.0,0.65,-0.104],[4.73,0.94,-0.02,0.65,-0.16],[4.98,1.09,-0.04,0.65,-0.18],[5.23,1.25,-0.08,0.65,-0.171],[5.48,1.38,-0.13,0.65,-0.151],[5.73,1.54,-0.21,0.65,-0.144],[5.98,1.66,-0.29,0.65,-0.064],[6.21,1.79,-0.38,0.52,0.436],[6.46,1.88,-0.46,0.47,0.491],[6.71,1.98,-0.51,0.48,0.473],[6.96,2.1,-0.54,0.49,0.469],[7.21,2.22,-0.55,0.49,0.469],[7.46,2.33,-0.53,0.49,0.467],[7.71,2.44,-0.48,0.53,0.402],[7.96,2.55,-0.41,0.65,0.263],[8.21,2.67,-0.29,0.65,0.133],[8.45,2.75,-0.16,0.65,0.045],[8.7,2.84,-0.02,0.65,-0.006],[8.95,2.93,0.11,0.65,-0.053],[9.2,3.02,0.25,0.65,-0.124],[9.44,3.11,0.38,0.65,-0.199],[9.7,3.22,0.5,0.65,-0.238],[9.94,3.34,0.6,0.65,-0.236],[10.19,3.47,0.68,0.65,-0.22],[10.44,3.63,0.75,0.62,-0.303],[10.69,3.74,0.79,0.6,-0.325],[10.94,3.92,0.8,0.62,-0.302],[11.16,4.06,0.79,0.65,-0.263],[11.41,4.2,0.75,0.65,-0.208],[11.66,4.35,0.7,0.65,-0.15],[11.91,4.5,0.61,0.65,-0.11],[12.16,4.62,0.53,0.65,-0.071],[12.41,4.75,0.43,0.65,-0.032],[12.66,4.88,0.34,0.65,-0.01],[12.9,5.01,0.23,0.65,0.005],[13.15,5.13,0.14,0.65,0.015],[13.4,5.27,0.03,0.65,0.019],[13.65,5.39,-0.07,0.65,0.024],[13.9,5.52,-0.17,0.65,0.021],[14.15,5.65,-0.26,0.65,0.022],[14.4,5.79,-0.36,0.65,0.024],[14.65,5.9,-0.45,0.6,0.321],[14.9,6.03,-0.52,0.51,0.437],[15.15,6.14,-0.57,0.52,0.421],[15.39,6.26,-0.59,0.56,0.363],[15.64,6.42,-0.59,0.65,0.274],[15.88,6.55,-0.57,0.65,0.178],[16.13,6.72,-0.51,0.65,0.121],[16.38,6.84,-0.45,0.65,0.073],[16.63,7.0,-0.36,0.65,0.08],[16.87,7.13,-0.28,0.65,0.105],[17.12,7.27,-0.19,0.0,0.0],[17.37,7.32,-0.15,0.0,0.0],[17.62,7.31,-0.15,0.0,0.0],[17.87,7.31,-0.15,0.0,0.0],[18.12,7.31,-0.15,0.0,0.0],[18.37,7.31,-0.15,0.0,0.0],[18.62,7.31,-0.15,0.0,0.0],[18.87,7.31,-0.15,0.0,0.0],[18.92,7.31,-0.15,0.0,0.0]]}}},{"id":4,"name":"Track 4 \u2014 Obstacles","short":"T4 Obstacles","scenario":"Pillar obstacle corridor","desc":"Cylindrical obstacles placed along the corridor requiring smooth avoidance lines with tight clearance.","waypoints":4,"boxes":[[3.6,-2.3,9.4,0.12,0.0],[3.6,2.3,9.4,0.12,0.0],[-1.0,0.0,0.12,4.6,0.0],[8.2,0.0,0.12,4.6,0.0],[4.4,1.44,0.32,1.72,0.0],[4.4,-1.44,0.32,1.72,0.0]],"cyls":[[1.6,0.45,0.22],[2.7,-0.65,0.22],[5.85,-0.35,0.22],[6.25,1.15,0.22]],"variants":{"p1":{"status":"SUCCESS","reached":4,"total":4,"time_s":14.43,"dist_m":7.39,"rms_cte_cm":3.8,"rms_cte_all_cm":3.2,"max_cte_cm":13.4,"steer_deg_s":20.1,"steer_rad_s":0.23,"jerks":6,"plan_ms":265.0,"loop_ms":0.23,"clearance_cm":42.2,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.25,-0.0,0.0,0.0,0.0],[0.5,-0.0,0.0,0.0,0.0],[0.75,0.0,-0.0,0.0,0.0],[1.0,0.0,-0.0,0.0,0.0],[1.25,0.0,-0.0,0.0,0.0],[1.5,0.0,-0.0,0.0,0.0],[1.72,0.0,-0.0,0.0,0.0],[1.96,0.0,-0.0,0.0,0.0],[2.22,0.0,-0.0,0.0,0.0],[2.47,0.0,-0.0,0.0,0.0],[2.72,0.0,-0.0,0.0,0.0],[2.96,0.0,-0.0,0.0,0.0],[3.21,0.04,-0.0,0.65,-0.101],[3.45,0.19,-0.01,0.65,-0.061],[3.69,0.34,-0.03,0.65,-0.029],[3.94,0.51,-0.05,0.65,-0.018],[4.19,0.66,-0.08,0.65,0.006],[4.44,0.82,-0.11,0.65,-0.004],[4.69,0.98,-0.13,0.65,-0.021],[4.93,1.15,-0.16,0.65,0.021],[5.18,1.3,-0.19,0.65,0.122],[5.43,1.44,-0.21,0.65,0.229],[5.68,1.62,-0.22,0.65,0.308],[5.93,1.76,-0.21,0.65,0.298],[6.17,1.93,-0.16,0.65,-0.183],[6.42,2.05,-0.1,0.65,-0.359],[6.67,2.21,-0.02,0.65,-0.399],[6.92,2.35,0.04,0.65,-0.352],[7.17,2.5,0.07,0.65,-0.127],[7.42,2.65,0.06,0.65,0.021],[7.66,2.8,0.05,0.65,0.067],[7.88,2.95,0.04,0.65,0.068],[8.13,3.12,0.03,0.65,-0.01],[8.39,3.27,0.03,0.65,-0.023],[8.63,3.45,0.03,0.65,-0.022],[8.88,3.59,0.03,0.65,0.01],[9.13,3.76,0.02,0.65,0.017],[9.38,3.92,0.02,0.65,0.015],[9.62,4.07,0.02,0.55,-0.053],[9.87,4.21,0.02,0.37,-0.077],[10.12,4.29,0.01,0.65,0.193],[10.37,4.44,0.01,0.65,0.248],[10.61,4.58,0.01,0.65,0.204],[10.86,4.74,0.03,0.65,0.112],[11.11,4.89,0.07,0.65,-0.07],[11.35,5.04,0.11,0.65,-0.076],[11.6,5.2,0.16,0.65,-0.04],[11.84,5.35,0.19,0.65,0.009],[12.09,5.5,0.23,0.65,0.013],[12.33,5.66,0.26,0.65,0.041],[12.54,5.79,0.3,0.55,0.113],[12.78,5.91,0.33,0.37,0.147],[13.03,5.99,0.36,0.0,0.0],[13.28,6.0,0.36,0.0,0.0],[13.53,6.0,0.36,0.0,0.0],[13.78,6.0,0.36,0.0,0.0],[14.03,6.0,0.36,0.0,0.0],[14.28,6.0,0.36,0.0,0.0],[14.53,6.0,0.36,0.0,0.0],[14.78,6.0,0.36,0.0,0.0],[15.02,6.0,0.36,0.0,0.0],[15.27,6.0,0.36,0.0,0.0],[15.52,6.0,0.36,0.0,0.0],[15.77,6.02,0.37,0.65,-0.428],[16.02,6.14,0.4,0.65,-0.438],[16.27,6.32,0.42,0.65,-0.374],[16.52,6.46,0.4,0.65,-0.171],[16.76,6.6,0.36,0.65,0.089],[17.02,6.75,0.29,0.65,0.141],[17.26,6.91,0.23,0.65,0.043],[17.48,7.02,0.2,0.53,-0.015],[17.73,7.13,0.17,0.35,-0.048],[17.98,7.2,0.14,0.0,0.0],[18.23,7.21,0.14,0.0,0.0],[18.48,7.21,0.14,0.0,0.0],[18.73,7.21,0.14,0.0,0.0],[18.98,7.21,0.14,0.0,0.0],[19.13,7.21,0.14,0.0,0.0]]},"p2":{"status":"SUCCESS","reached":4,"total":4,"time_s":11.16,"dist_m":7.36,"rms_cte_cm":3.4,"rms_cte_all_cm":3.0,"max_cte_cm":6.4,"steer_deg_s":6.2,"steer_rad_s":0.09,"jerks":0,"plan_ms":0.54,"loop_ms":0.14,"clearance_cm":38.7,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.2,-0.0,-0.0,0.0,0.0],[0.4,-0.0,-0.0,0.0,0.0],[0.59,0.0,-0.0,0.0,0.0],[0.77,0.0,-0.0,0.0,0.0],[0.98,0.0,-0.0,0.0,0.0],[1.18,0.0,-0.0,0.0,0.0],[1.38,0.0,-0.0,0.0,0.0],[1.58,0.0,-0.0,0.0,0.0],[1.78,0.0,-0.0,0.0,0.0],[1.98,0.0,-0.0,0.0,0.0],[2.18,0.0,-0.0,0.0,0.0],[2.38,0.0,-0.0,0.0,0.0],[2.58,0.0,-0.0,0.0,0.0],[2.78,0.0,-0.0,0.0,0.0],[2.98,0.0,-0.0,0.07,-0.072],[3.18,0.03,-0.0,0.35,-0.093],[3.37,0.12,-0.0,0.63,-0.068],[3.58,0.24,-0.01,0.65,-0.054],[3.78,0.37,-0.02,0.65,-0.05],[3.98,0.5,-0.03,0.65,-0.041],[4.18,0.63,-0.05,0.65,-0.035],[4.38,0.75,-0.07,0.65,-0.022],[4.57,0.88,-0.09,0.65,0.002],[4.77,1.0,-0.11,0.65,0.04],[4.97,1.12,-0.14,0.65,0.062],[5.17,1.25,-0.16,0.65,0.112],[5.37,1.39,-0.17,0.65,0.138],[5.56,1.51,-0.18,0.65,0.165],[5.76,1.64,-0.18,0.65,0.184],[5.96,1.76,-0.16,0.65,-0.018],[6.16,1.88,-0.14,0.65,-0.012],[6.35,2.01,-0.12,0.65,-0.016],[6.55,2.14,-0.1,0.65,-0.029],[6.75,2.27,-0.08,0.65,-0.041],[6.95,2.4,-0.05,0.65,-0.059],[7.15,2.53,-0.05,0.65,-0.045],[7.35,2.66,-0.04,0.65,-0.044],[7.55,2.78,-0.03,0.65,-0.04],[7.74,2.91,-0.01,0.65,-0.043],[7.95,3.04,-0.02,0.65,-0.025],[8.15,3.17,-0.01,0.65,-0.03],[8.34,3.3,-0.02,0.65,-0.01],[8.54,3.43,-0.01,0.65,-0.013],[8.74,3.56,-0.02,0.65,0.009],[8.94,3.69,-0.03,0.65,0.021],[9.13,3.79,-0.03,0.65,0.038],[9.33,3.92,-0.03,0.65,0.077],[9.53,4.05,-0.03,0.65,0.08],[9.72,4.18,-0.02,0.65,0.072],[9.93,4.31,-0.01,0.65,0.062],[10.13,4.45,0.0,0.65,0.054],[10.32,4.58,0.02,0.65,0.045],[10.51,4.7,0.04,0.65,0.04],[10.71,4.81,0.06,0.65,0.03],[10.89,4.93,0.09,0.65,0.023],[11.08,5.06,0.12,0.65,0.016],[11.28,5.19,0.15,0.65,0.012],[11.48,5.32,0.18,0.65,0.012],[11.68,5.45,0.21,0.65,0.02],[11.88,5.57,0.24,0.65,-0.075],[12.08,5.69,0.28,0.65,-0.171],[12.28,5.82,0.31,0.65,-0.16],[12.48,5.95,0.33,0.65,-0.14],[12.68,6.07,0.34,0.65,-0.118],[12.87,6.2,0.34,0.65,-0.101],[13.07,6.33,0.33,0.65,-0.083],[13.27,6.46,0.32,0.65,-0.069],[13.47,6.59,0.3,0.65,-0.061],[13.67,6.7,0.29,0.65,-0.061],[13.87,6.83,0.26,0.65,-0.069],[14.07,6.95,0.23,0.65,-0.084],[14.27,7.08,0.2,0.65,-0.113],[14.47,7.2,0.16,0.0,0.0],[14.67,7.25,0.14,0.0,0.0],[14.87,7.26,0.14,0.0,0.0],[15.06,7.26,0.14,0.0,0.0],[15.26,7.26,0.14,0.0,0.0],[15.46,7.26,0.14,0.0,0.0],[15.66,7.26,0.14,0.0,0.0],[15.86,7.26,0.14,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":4,"total":4,"time_s":11.62,"dist_m":7.35,"rms_cte_cm":7.4,"rms_cte_all_cm":6.2,"max_cte_cm":18.2,"steer_deg_s":12.5,"steer_rad_s":0.16,"jerks":0,"plan_ms":1.94,"loop_ms":0.15,"clearance_cm":37.8,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.2,-0.0,-0.0,0.0,0.0],[0.4,-0.0,-0.0,0.0,0.0],[0.6,0.0,0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.4,0.0,0.0,0.0,0.0],[1.6,0.0,0.0,0.0,0.0],[1.8,0.0,0.0,0.0,0.0],[2.0,0.0,0.0,0.0,0.0],[2.2,0.0,0.0,0.0,0.0],[2.4,0.0,0.0,0.0,0.0],[2.6,0.0,0.0,0.0,0.0],[2.8,0.0,0.0,0.0,0.0],[2.99,0.0,0.0,0.0,0.0],[3.19,0.0,-0.0,0.0,0.0],[3.39,0.0,-0.0,0.0,0.0],[3.59,0.0,-0.0,0.0,0.0],[3.79,0.01,-0.0,0.21,0.0],[3.99,0.07,-0.0,0.49,-0.0],[4.19,0.19,-0.0,0.65,-0.011],[4.39,0.32,-0.0,0.65,-0.037],[4.59,0.45,-0.0,0.65,-0.065],[4.79,0.58,-0.01,0.65,-0.084],[4.99,0.71,-0.01,0.65,-0.09],[5.19,0.84,-0.03,0.65,-0.082],[5.38,0.97,-0.05,0.65,-0.057],[5.56,1.09,-0.07,0.65,-0.019],[5.76,1.21,-0.1,0.65,0.033],[5.96,1.31,-0.12,0.65,0.098],[6.16,1.47,-0.15,0.65,0.15],[6.36,1.6,-0.16,0.65,0.17],[6.56,1.7,-0.17,0.65,0.166],[6.76,1.83,-0.16,0.65,0.138],[6.95,1.96,-0.15,0.65,0.115],[7.15,2.08,-0.13,0.65,0.098],[7.35,2.2,-0.1,0.65,0.076],[7.55,2.33,-0.07,0.65,0.054],[7.75,2.45,-0.03,0.65,0.036],[7.93,2.58,0.01,0.65,0.009],[8.13,2.68,0.05,0.65,-0.034],[8.33,2.79,0.09,0.65,-0.08],[8.51,2.92,0.13,0.65,-0.135],[8.71,3.04,0.17,0.65,-0.176],[8.91,3.16,0.19,0.65,-0.187],[9.11,3.29,0.21,0.65,-0.184],[9.3,3.42,0.21,0.65,-0.174],[9.5,3.55,0.2,0.65,-0.155],[9.7,3.68,0.18,0.65,-0.168],[9.9,3.81,0.15,0.65,-0.195],[10.1,3.94,0.11,0.65,-0.125],[10.29,4.04,0.06,0.65,0.268],[10.49,4.14,0.01,0.56,0.366],[10.69,4.25,-0.04,0.55,0.381],[10.89,4.35,-0.07,0.58,0.342],[11.09,4.46,-0.09,0.65,0.272],[11.29,4.6,-0.09,0.65,0.217],[11.49,4.72,-0.07,0.65,0.169],[11.69,4.84,-0.05,0.65,0.126],[11.89,4.96,-0.01,0.65,0.091],[12.08,5.08,0.04,0.65,0.063],[12.28,5.2,0.09,0.65,0.026],[12.48,5.31,0.15,0.65,-0.006],[12.67,5.43,0.2,0.65,-0.022],[12.86,5.53,0.24,0.65,-0.023],[13.06,5.65,0.29,0.61,-0.315],[13.26,5.76,0.33,0.57,-0.349],[13.46,5.87,0.36,0.61,-0.314],[13.65,5.99,0.36,0.65,-0.232],[13.85,6.12,0.36,0.65,-0.173],[14.05,6.24,0.35,0.65,-0.138],[14.25,6.36,0.31,0.65,-0.092],[14.45,6.48,0.27,0.65,-0.053],[14.65,6.61,0.23,0.65,-0.046],[14.85,6.73,0.18,0.65,-0.059],[15.04,6.85,0.13,0.65,-0.071],[15.23,6.97,0.08,0.65,-0.103],[15.42,7.06,0.04,0.0,0.0],[15.62,7.07,0.03,0.0,0.0],[15.82,7.07,0.03,0.0,0.0],[16.02,7.07,0.03,0.0,0.0],[16.22,7.07,0.03,0.0,0.0],[16.42,7.07,0.03,0.0,0.0],[16.62,7.07,0.03,0.0,0.0],[16.82,7.07,0.03,0.0,0.0],[16.92,7.07,0.03,0.0,0.0]]}}},{"id":5,"name":"Track 5 \u2014 Dead-End Trap","short":"T5 Trap","scenario":"Nonholonomic cul-de-sac (reverse required)","desc":"Vehicle spawns facing a 1.25 m dead-end bay narrower than 2\u00d7R_min. Nav2 times out, B-Spline stops safely via LiDAR E-Stop (23.4 cm), and only 3D Hybrid A* reverses out via a cusp.","waypoints":3,"boxes":[[1.0,-1.1,7.4,0.12,0.0],[1.0,3.2,7.4,0.12,0.0],[-2.6,1.05,0.12,4.3,0.0],[4.6,1.05,0.12,4.3,0.0],[0.4,-0.6,1.9,0.12,0.0],[1.35,0.03,0.12,1.37,0.0],[1.32,0.65,3.75,0.12,0.0]],"cyls":[[-2.2,2.8,0.15]],"variants":{"p1":{"status":"TIMEOUT","reached":0,"total":3,"time_s":50.0,"dist_m":1.52,"rms_cte_cm":null,"rms_cte_all_cm":null,"max_cte_cm":null,"steer_deg_s":15.5,"steer_rad_s":null,"jerks":2,"plan_ms":1420.0,"loop_ms":0.3,"clearance_cm":41.5,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.7,0.0,-0.0,0.0,0.0],[1.4,0.0,-0.0,0.0,0.0],[2.07,0.0,-0.0,0.0,0.0],[2.77,0.0,-0.0,0.0,0.0],[3.47,0.19,-0.0,0.65,-0.048],[4.17,0.6,-0.03,0.0,0.0],[4.85,0.61,-0.04,0.0,0.0],[5.55,0.61,-0.04,0.0,0.0],[6.25,0.61,-0.04,0.0,0.0],[6.94,0.61,-0.04,0.0,0.0],[7.64,0.61,-0.04,0.0,0.0],[8.34,0.61,-0.04,0.0,0.0],[9.02,0.61,-0.04,0.0,0.0],[9.69,0.61,-0.04,0.0,0.0],[10.39,0.61,-0.04,0.0,0.0],[11.09,0.61,-0.04,0.0,0.0],[11.78,0.61,-0.04,0.0,0.0],[12.47,0.61,-0.04,0.0,0.0],[13.17,0.61,-0.04,0.0,0.0],[13.86,0.61,-0.04,0.0,0.0],[14.52,0.61,-0.04,0.0,0.0],[15.22,0.61,-0.04,0.0,0.0],[15.91,0.61,-0.04,0.0,0.0],[16.61,0.61,-0.04,0.0,0.0],[17.31,0.61,-0.04,0.0,0.0],[18.01,0.61,-0.04,0.0,0.0],[18.69,0.61,-0.04,0.0,0.0],[19.37,0.61,-0.04,0.0,0.0],[20.07,0.61,-0.04,0.0,0.0],[20.76,0.61,-0.04,0.0,0.0],[21.46,0.61,-0.04,0.0,0.0],[22.16,0.59,-0.03,0.0,0.0],[22.86,0.57,-0.03,0.0,0.0],[23.55,0.54,-0.03,0.0,0.0],[24.22,0.52,-0.02,0.0,0.0],[24.92,0.49,-0.02,0.0,0.0],[25.62,0.47,-0.02,0.0,0.0],[26.32,0.45,-0.02,0.0,0.0],[27.01,0.43,-0.01,0.0,0.0],[27.71,0.4,-0.01,0.0,0.0],[28.41,0.38,-0.01,-0.15,-0.0],[29.07,0.35,-0.0,-0.15,-0.0],[29.77,0.33,-0.0,0.0,0.0],[30.47,0.33,-0.0,0.65,-0.145],[31.17,0.65,-0.08,0.0,0.0],[31.86,0.65,-0.08,0.0,0.0],[32.56,0.65,-0.08,0.0,0.0],[33.25,0.65,-0.08,0.0,0.0],[33.92,0.65,-0.08,0.0,0.0],[34.62,0.65,-0.08,0.0,0.0],[35.32,0.65,-0.08,0.0,0.0],[36.02,0.65,-0.08,0.0,0.0],[36.67,0.65,-0.08,0.0,0.0],[37.35,0.65,-0.08,0.0,0.0],[38.02,0.65,-0.08,0.0,0.0],[38.71,0.65,-0.08,0.0,0.0],[39.41,0.65,-0.08,0.0,0.0],[40.01,0.65,-0.08,0.0,0.0],[40.65,0.65,-0.08,0.0,0.0],[41.35,0.65,-0.08,0.0,0.0],[42.04,0.65,-0.08,0.0,0.0],[42.73,0.65,-0.08,0.0,0.0],[43.42,0.65,-0.08,0.0,0.0],[44.12,0.65,-0.08,0.0,0.0],[44.81,0.65,-0.08,0.0,0.0],[45.5,0.65,-0.08,0.0,0.0],[46.2,0.65,-0.08,0.0,0.0],[46.9,0.65,-0.08,0.0,0.0],[47.57,0.65,-0.08,0.0,0.0],[48.2,0.65,-0.08,0.0,0.0],[48.9,0.63,-0.07,0.0,0.0],[49.6,0.6,-0.06,0.0,0.0],[50.29,0.58,-0.06,0.0,0.0],[50.99,0.55,-0.05,0.0,0.0],[51.68,0.53,-0.04,0.0,0.0],[52.38,0.51,-0.03,0.0,0.0],[53.01,0.49,-0.02,0.0,0.0],[53.65,0.47,-0.02,0.0,0.0],[54.34,0.44,-0.01,0.0,0.0],[54.74,0.43,-0.0,0.0,0.0]]},"p2":{"status":"ESTOP","reached":0,"total":3,"time_s":4.0,"dist_m":0.71,"rms_cte_cm":null,"rms_cte_all_cm":null,"max_cte_cm":null,"steer_deg_s":20.8,"steer_rad_s":null,"jerks":0,"plan_ms":6.26,"loop_ms":0.24,"clearance_cm":23.4,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.1,0.0,0.0,0.0,0.0],[0.2,-0.0,-0.0,0.0,0.0],[0.3,-0.0,-0.0,0.0,0.0],[0.4,-0.0,-0.0,0.0,0.0],[0.5,0.0,0.0,0.0,0.0],[0.6,0.0,0.0,0.0,0.0],[0.7,0.0,-0.0,0.0,0.0],[0.8,0.0,-0.0,0.0,0.0],[0.9,0.0,-0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0],[1.1,0.0,0.0,0.0,0.0],[1.2,0.0,-0.0,0.0,0.0],[1.29,0.0,-0.0,0.0,0.0],[1.4,0.0,-0.0,0.0,0.0],[1.5,0.0,-0.0,0.0,0.0],[1.6,0.0,-0.0,0.0,0.0],[1.7,0.0,-0.0,0.0,0.0],[1.8,0.0,-0.0,0.0,0.0],[1.9,0.0,-0.0,0.0,0.0],[2.0,0.0,-0.0,0.0,0.0],[2.1,0.0,-0.0,0.0,0.0],[2.2,0.0,-0.0,0.0,0.0],[2.3,0.0,-0.0,0.0,0.0],[2.39,0.0,-0.0,0.0,0.0],[2.49,0.0,-0.0,0.0,0.0],[2.59,0.0,-0.0,0.0,0.0],[2.69,0.0,-0.0,0.0,0.0],[2.79,0.0,-0.0,0.0,0.0],[2.89,0.0,-0.0,0.0,0.0],[2.99,0.0,-0.0,0.0,0.0],[3.09,0.0,-0.0,0.0,0.0],[3.19,0.0,-0.0,0.0,0.0],[3.29,0.0,-0.0,0.0,0.0],[3.39,0.0,-0.0,0.0,0.0],[3.49,0.0,-0.0,0.14,0.0],[3.58,0.02,-0.0,0.28,0.2],[3.68,0.04,-0.0,0.42,0.4],[3.78,0.09,0.0,0.47,0.488],[3.88,0.14,0.0,0.47,0.498],[3.97,0.18,0.01,0.47,0.5],[4.05,0.22,0.01,0.47,0.5],[4.14,0.26,0.02,0.47,0.5],[4.23,0.31,0.04,0.47,0.5],[4.32,0.34,0.05,0.47,0.5],[4.41,0.38,0.07,0.47,0.5],[4.5,0.41,0.09,0.47,0.5],[4.6,0.42,0.11,0.47,0.5],[4.69,0.46,0.14,0.47,0.5],[4.79,0.49,0.17,0.47,0.5],[4.88,0.52,0.21,0.47,0.5],[4.98,0.55,0.25,0.47,0.5],[5.08,0.57,0.29,0.0,0.0],[5.17,0.57,0.31,0.0,0.0],[5.26,0.57,0.31,0.0,0.0],[5.33,0.57,0.31,0.0,0.0],[5.41,0.57,0.31,0.0,0.0],[5.5,0.57,0.31,0.0,0.0],[5.58,0.57,0.31,0.0,0.0],[5.68,0.57,0.31,0.0,0.0],[5.77,0.57,0.31,0.0,0.0],[5.87,0.57,0.31,0.0,0.0],[5.97,0.57,0.31,0.0,0.0],[6.07,0.57,0.31,0.0,0.0],[6.17,0.57,0.31,0.0,0.0],[6.27,0.57,0.31,0.0,0.0],[6.37,0.57,0.31,0.0,0.0],[6.47,0.57,0.31,0.0,0.0],[6.56,0.57,0.31,0.0,0.0],[6.65,0.57,0.31,0.0,0.0],[6.75,0.57,0.31,0.0,0.0],[6.84,0.57,0.31,0.0,0.0],[6.95,0.57,0.31,0.0,0.0],[7.05,0.57,0.31,0.0,0.0],[7.15,0.57,0.31,0.0,0.0],[7.25,0.57,0.31,0.0,0.0],[7.35,0.57,0.31,0.0,0.0],[7.44,0.57,0.31,0.0,0.0],[7.55,0.57,0.31,0.0,0.0],[7.64,0.57,0.31,0.0,0.0],[7.74,0.57,0.31,0.0,0.0],[7.84,0.57,0.31,0.0,0.0],[7.93,0.57,0.31,0.0,0.0],[8.02,0.57,0.31,0.0,0.0],[8.11,0.57,0.31,0.0,0.0],[8.21,0.57,0.31,0.0,0.0],[8.31,0.57,0.31,0.0,0.0],[8.41,0.57,0.31,0.0,0.0],[8.51,0.57,0.31,0.0,0.0],[8.6,0.57,0.31,0.0,0.0],[8.71,0.57,0.31,0.0,0.0],[8.81,0.57,0.31,0.0,0.0],[8.91,0.57,0.31,0.0,0.0],[8.96,0.57,0.31,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":3,"total":3,"time_s":17.81,"dist_m":9.07,"rms_cte_cm":6.7,"rms_cte_all_cm":6.0,"max_cte_cm":15.3,"steer_deg_s":14.7,"steer_rad_s":0.24,"jerks":2,"plan_ms":4.45,"loop_ms":0.26,"clearance_cm":28.1,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.29,-0.0,-0.0,0.0,0.0],[0.57,0.0,-0.0,0.0,0.0],[0.87,0.0,0.0,0.0,0.0],[1.17,0.0,0.0,0.0,0.0],[1.47,0.0,0.0,0.0,0.0],[1.77,0.0,0.0,0.0,0.0],[2.07,0.0,0.0,0.0,0.0],[2.37,0.0,0.0,0.0,0.0],[2.67,0.0,0.0,0.0,0.0],[2.96,0.0,0.0,0.0,0.0],[3.25,0.0,0.0,0.0,0.0],[3.55,0.0,0.0,0.0,0.0],[3.85,-0.03,0.0,-0.3,0.209],[4.15,-0.12,0.0,-0.31,0.144],[4.45,-0.22,0.01,-0.34,0.021],[4.75,-0.32,0.03,-0.32,-0.12],[5.05,-0.41,0.04,-0.29,-0.23],[5.35,-0.49,0.05,-0.27,-0.3],[5.65,-0.57,0.04,-0.26,-0.339],[5.93,-0.66,0.04,-0.25,-0.379],[6.23,-0.72,0.02,-0.25,-0.371],[6.52,-0.79,-0.01,-0.25,-0.368],[6.82,-0.86,-0.04,-0.25,-0.367],[7.11,-0.92,-0.07,-0.25,-0.373],[7.41,-0.98,-0.12,-0.25,-0.382],[7.68,-1.03,-0.17,0.0,0.0],[7.96,-1.09,-0.23,-0.31,0.164],[8.25,-1.14,-0.3,0.0,0.0],[8.53,-1.15,-0.3,0.0,0.0],[8.82,-1.14,-0.29,0.21,0.3],[9.12,-1.07,-0.22,0.54,0.385],[9.41,-0.99,-0.08,0.61,0.315],[9.66,-0.93,0.08,0.65,0.175],[9.95,-0.91,0.26,0.65,0.02],[10.24,-0.89,0.45,0.65,-0.129],[10.54,-0.88,0.63,0.65,-0.264],[10.82,-0.83,0.81,0.58,-0.344],[11.11,-0.77,0.93,0.57,-0.354],[11.41,-0.67,1.07,0.6,-0.325],[11.7,-0.53,1.18,0.65,-0.253],[12.0,-0.34,1.28,0.65,-0.193],[12.3,-0.18,1.34,0.65,-0.135],[12.58,-0.01,1.37,0.65,-0.085],[12.88,0.18,1.4,0.65,-0.043],[13.17,0.38,1.41,0.65,-0.013],[13.47,0.58,1.42,0.65,0.003],[13.77,0.76,1.43,0.65,0.016],[14.07,0.95,1.44,0.65,0.023],[14.36,1.15,1.46,0.65,0.024],[14.66,1.34,1.47,0.65,0.023],[14.93,1.52,1.49,0.65,0.021],[15.2,1.69,1.51,0.65,0.035],[15.48,1.86,1.53,0.65,0.071],[15.78,2.05,1.57,0.65,0.092],[16.08,2.24,1.61,0.57,-0.355],[16.36,2.4,1.64,0.52,-0.418],[16.65,2.53,1.65,0.57,-0.354],[16.94,2.72,1.62,0.65,-0.227],[17.22,2.86,1.55,0.65,-0.129],[17.5,3.02,1.46,0.65,-0.064],[17.79,3.17,1.37,0.65,-0.045],[18.07,3.33,1.26,0.65,-0.256],[18.35,3.45,1.16,0.51,-0.438],[18.62,3.55,1.05,0.51,-0.43],[18.91,3.62,0.94,0.53,-0.406],[19.19,3.66,0.79,0.55,-0.38],[19.47,3.65,0.64,0.56,-0.359],[19.75,3.63,0.49,0.57,-0.348],[20.03,3.55,0.34,0.59,-0.333],[20.29,3.46,0.21,0.63,-0.297],[20.58,3.33,0.1,0.65,-0.246],[20.86,3.17,0.01,0.65,-0.212],[21.16,2.99,-0.06,0.65,-0.239],[21.44,2.81,-0.1,0.62,-0.297],[21.73,2.67,-0.1,0.0,0.0],[22.03,2.67,-0.1,0.0,0.0],[22.32,2.67,-0.1,0.0,0.0],[22.62,2.67,-0.1,0.0,0.0],[22.92,2.67,-0.1,0.0,0.0],[23.12,2.67,-0.1,0.0,0.0]]}}},{"id":6,"name":"Track 6 \u2014 Slalom","short":"T6 Slalom","scenario":"Alternating narrow slalom gates","desc":"Repeated alternating pillars where Nav2 A* hits 0.41 rad/s (24.5\u00b0/s) steering rate and 10 sharp jerks while custom planners halve servo wear.","waypoints":3,"boxes":[[6.6,-2.35,15.32,0.12,0.0],[6.6,2.35,15.32,0.12,0.0],[-1.0,0.0,0.12,4.7,0.0],[14.2,0.0,0.12,4.7,0.0],[2.0,1.03,0.38,2.63,0.0],[4.0,-1.03,0.38,2.63,0.0],[6.0,1.03,0.38,2.63,0.0],[8.0,-1.03,0.38,2.63,0.0],[10.0,1.03,0.38,2.63,0.0],[12.0,-1.03,0.38,2.63,0.0]],"cyls":[[2.0,-1.96,0.24],[4.0,1.96,0.24],[6.0,-1.96,0.24],[8.0,1.96,0.24],[10.0,-1.96,0.24],[12.0,1.96,0.24]],"variants":{"p1":{"status":"SUCCESS","reached":3,"total":3,"time_s":26.08,"dist_m":16.95,"rms_cte_cm":2.4,"rms_cte_all_cm":2.3,"max_cte_cm":7.6,"steer_deg_s":24.5,"steer_rad_s":0.41,"jerks":10,"plan_ms":300.0,"loop_ms":0.23,"clearance_cm":37.7,"traj":[[0.0,-0.0,-0.0,0.0,0.0],[0.4,-0.0,0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.6,0.0,0.0,0.0,0.0],[2.0,0.0,0.0,0.0,0.0],[2.4,0.0,0.0,0.0,0.0],[2.8,0.0,0.0,0.0,0.0],[3.16,0.03,-0.0,0.65,-0.274],[3.56,0.25,-0.02,0.65,-0.215],[3.96,0.5,-0.11,0.65,-0.05],[4.36,0.73,-0.22,0.65,0.061],[4.76,0.95,-0.32,0.65,-0.006],[5.15,1.19,-0.42,0.65,-0.166],[5.55,1.42,-0.54,0.65,0.096],[5.95,1.64,-0.67,0.65,0.306],[6.34,1.87,-0.74,0.65,0.234],[6.72,2.1,-0.75,0.65,0.237],[7.12,2.36,-0.71,0.65,0.293],[7.52,2.59,-0.6,0.65,0.182],[7.92,2.8,-0.45,0.65,0.071],[8.32,2.98,-0.27,0.65,0.021],[8.72,3.16,-0.09,0.65,0.259],[9.12,3.31,0.12,0.65,0.067],[9.51,3.42,0.36,0.65,-0.359],[9.9,3.53,0.54,0.54,-0.5],[10.3,3.73,0.68,0.65,-0.336],[10.7,3.98,0.73,0.65,-0.275],[11.1,4.23,0.71,0.65,-0.363],[11.5,4.46,0.61,0.65,-0.264],[11.89,4.64,0.45,0.65,-0.113],[12.29,4.8,0.26,0.65,0.179],[12.69,4.96,0.06,0.65,-0.029],[13.09,5.13,-0.13,0.65,-0.054],[13.49,5.3,-0.33,0.65,0.066],[13.89,5.46,-0.52,0.65,0.381],[14.29,5.65,-0.67,0.65,0.275],[14.68,5.9,-0.75,0.65,0.188],[15.07,6.15,-0.77,0.65,0.17],[15.45,6.39,-0.74,0.65,0.416],[15.84,6.62,-0.63,0.65,0.26],[16.24,6.81,-0.46,0.65,-0.042],[16.63,6.98,-0.28,0.65,0.042],[17.02,7.14,-0.11,0.65,0.23],[17.41,7.28,0.1,0.65,0.049],[17.81,7.39,0.34,0.65,-0.347],[18.21,7.52,0.54,0.59,-0.481],[18.59,7.7,0.67,0.65,-0.381],[18.99,7.94,0.72,0.65,-0.278],[19.36,8.2,0.69,0.65,-0.3],[19.76,8.42,0.6,0.65,-0.255],[20.16,8.62,0.45,0.65,-0.143],[20.56,8.8,0.26,0.65,0.17],[20.96,8.97,0.08,0.65,-0.057],[21.36,9.16,-0.11,0.65,-0.206],[21.76,9.32,-0.3,0.65,-0.008],[22.13,9.45,-0.52,0.65,0.4],[22.51,9.59,-0.67,0.59,0.479],[22.86,9.77,-0.77,0.65,0.352],[23.22,10.0,-0.8,0.65,0.225],[23.63,10.25,-0.77,0.65,0.251],[24.0,10.49,-0.68,0.65,0.196],[24.33,10.68,-0.56,0.65,0.11],[24.73,10.87,-0.4,0.65,0.044],[25.13,11.04,-0.24,0.65,0.316],[25.48,11.19,-0.05,0.65,0.14],[25.86,11.31,0.16,0.65,-0.063],[26.25,11.41,0.38,0.65,-0.372],[26.62,11.55,0.56,0.64,-0.446],[27.02,11.78,0.69,0.65,-0.348],[27.41,12.02,0.71,0.65,-0.231],[27.81,12.28,0.68,0.65,-0.251],[28.19,12.49,0.6,0.65,-0.16],[28.59,12.72,0.46,0.65,-0.07],[28.98,12.92,0.3,0.65,-0.01],[29.37,13.09,0.16,0.39,0.032],[29.77,13.19,0.08,0.2,0.065],[30.17,13.26,0.04,0.2,-0.5],[30.57,13.32,-0.02,0.2,0.0],[30.72,13.33,-0.04,0.2,0.452]]},"p2":{"status":"SUCCESS","reached":3,"total":3,"time_s":26.08,"dist_m":16.64,"rms_cte_cm":5.6,"rms_cte_all_cm":5.2,"max_cte_cm":9.8,"steer_deg_s":11.1,"steer_rad_s":0.17,"jerks":0,"plan_ms":0.92,"loop_ms":0.1,"clearance_cm":29.6,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.4,-0.0,0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.6,0.0,0.0,0.0,0.0],[2.0,0.0,-0.0,0.0,0.0],[2.4,0.0,-0.0,0.0,0.0],[2.79,0.0,-0.0,0.0,0.0],[3.18,0.01,-0.0,0.21,-0.236],[3.58,0.18,-0.01,0.65,-0.149],[3.97,0.44,-0.06,0.65,-0.107],[4.37,0.68,-0.14,0.65,-0.077],[4.76,0.89,-0.23,0.65,-0.062],[5.15,1.13,-0.35,0.65,-0.021],[5.55,1.35,-0.48,0.65,0.053],[5.95,1.58,-0.6,0.65,0.114],[6.35,1.82,-0.69,0.65,0.16],[6.75,2.08,-0.76,0.65,0.205],[7.15,2.33,-0.77,0.65,0.263],[7.55,2.58,-0.72,0.65,0.272],[7.95,2.81,-0.61,0.65,0.235],[8.35,3.0,-0.44,0.65,0.174],[8.75,3.17,-0.24,0.65,0.127],[9.14,3.3,-0.02,0.65,0.013],[9.54,3.42,0.22,0.65,-0.17],[9.94,3.55,0.43,0.6,-0.323],[10.34,3.72,0.58,0.56,-0.361],[10.74,3.92,0.67,0.56,-0.369],[11.14,4.14,0.69,0.57,-0.352],[11.54,4.36,0.65,0.65,-0.27],[11.94,4.59,0.51,0.65,-0.01],[12.34,4.79,0.37,0.65,-0.081],[12.72,4.97,0.22,0.65,-0.124],[13.11,5.15,0.03,0.65,-0.078],[13.51,5.31,-0.18,0.65,0.055],[13.91,5.46,-0.38,0.65,0.208],[14.31,5.64,-0.56,0.64,0.283],[14.71,5.86,-0.69,0.65,0.277],[15.11,6.12,-0.74,0.65,0.232],[15.51,6.37,-0.74,0.65,0.212],[15.91,6.62,-0.68,0.65,0.24],[16.31,6.85,-0.57,0.65,0.254],[16.7,7.05,-0.4,0.65,0.211],[17.1,7.21,-0.19,0.65,0.121],[17.5,7.32,0.03,0.65,-0.041],[17.9,7.43,0.26,0.65,-0.227],[18.3,7.57,0.46,0.58,-0.344],[18.7,7.75,0.61,0.56,-0.37],[19.1,7.94,0.68,0.55,-0.38],[19.5,8.16,0.69,0.58,-0.344],[19.9,8.39,0.64,0.65,-0.248],[20.3,8.62,0.49,0.65,0.066],[20.7,8.81,0.33,0.65,-0.052],[21.1,9.01,0.17,0.65,-0.131],[21.5,9.19,-0.02,0.65,-0.087],[21.9,9.36,-0.22,0.65,0.068],[22.3,9.51,-0.42,0.65,0.227],[22.69,9.7,-0.58,0.63,0.289],[23.09,9.91,-0.69,0.65,0.273],[23.49,10.17,-0.74,0.65,0.261],[23.89,10.43,-0.73,0.65,0.273],[24.29,10.67,-0.63,0.65,0.263],[24.69,10.87,-0.49,0.65,0.188],[25.09,11.05,-0.31,0.65,0.123],[25.49,11.2,-0.09,0.65,0.039],[25.89,11.33,0.13,0.65,-0.087],[26.29,11.47,0.35,0.65,-0.242],[26.69,11.64,0.54,0.6,-0.326],[27.08,11.84,0.66,0.57,-0.349],[27.48,12.07,0.7,0.6,-0.318],[27.88,12.31,0.68,0.65,-0.244],[28.28,12.55,0.6,0.65,-0.162],[28.68,12.77,0.47,0.65,-0.075],[29.07,12.98,0.31,0.65,-0.09],[29.47,13.18,0.14,0.65,-0.151],[29.87,13.25,0.07,0.0,0.0],[30.27,13.25,0.07,0.0,0.0],[30.67,13.25,0.07,0.0,0.0],[30.72,13.25,0.07,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":3,"total":3,"time_s":26.47,"dist_m":16.55,"rms_cte_cm":5.0,"rms_cte_all_cm":4.6,"max_cte_cm":11.1,"steer_deg_s":10.2,"steer_rad_s":0.16,"jerks":0,"plan_ms":4.26,"loop_ms":0.07,"clearance_cm":35.0,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.4,-0.0,-0.0,0.0,0.0],[0.8,0.0,0.0,0.0,0.0],[1.2,0.0,0.0,0.0,0.0],[1.6,0.0,0.0,0.0,0.0],[2.0,0.0,0.0,0.0,0.0],[2.4,0.0,0.0,0.0,0.0],[2.8,0.0,0.0,0.0,0.0],[3.2,0.01,-0.0,0.21,-0.004],[3.6,0.19,-0.0,0.65,-0.082],[4.0,0.45,-0.01,0.65,-0.164],[4.39,0.7,-0.06,0.65,-0.179],[4.79,0.94,-0.15,0.65,-0.147],[5.19,1.17,-0.29,0.65,-0.073],[5.58,1.38,-0.42,0.65,0.047],[5.98,1.58,-0.56,0.65,0.203],[6.38,1.82,-0.67,0.6,0.319],[6.78,2.03,-0.71,0.55,0.374],[7.18,2.25,-0.68,0.57,0.356],[7.58,2.47,-0.57,0.65,0.258],[7.98,2.64,-0.41,0.65,0.128],[8.38,2.81,-0.21,0.65,0.005],[8.77,2.96,-0.0,0.65,-0.047],[9.17,3.12,0.2,0.65,-0.077],[9.57,3.29,0.4,0.65,-0.146],[9.97,3.49,0.57,0.65,-0.231],[10.37,3.7,0.69,0.64,-0.285],[10.77,3.94,0.76,0.57,-0.348],[11.17,4.16,0.75,0.57,-0.349],[11.57,4.38,0.67,0.65,-0.274],[11.97,4.58,0.5,0.65,0.04],[12.37,4.75,0.31,0.65,0.038],[12.77,4.92,0.13,0.65,-0.013],[13.17,5.11,-0.06,0.65,-0.03],[13.57,5.28,-0.25,0.65,0.038],[13.97,5.45,-0.44,0.65,0.155],[14.37,5.64,-0.62,0.65,0.268],[14.77,5.86,-0.73,0.58,0.338],[15.17,6.08,-0.78,0.55,0.372],[15.57,6.29,-0.76,0.57,0.358],[15.97,6.51,-0.66,0.65,0.276],[16.37,6.69,-0.49,0.65,0.182],[16.77,6.85,-0.29,0.65,0.099],[17.17,6.98,-0.06,0.65,0.011],[17.57,7.1,0.17,0.65,-0.123],[17.97,7.24,0.39,0.65,-0.253],[18.37,7.4,0.57,0.64,-0.288],[18.77,7.62,0.7,0.64,-0.286],[19.17,7.86,0.76,0.62,-0.303],[19.57,8.09,0.76,0.61,-0.313],[19.97,8.33,0.69,0.64,-0.281],[20.37,8.54,0.55,0.65,-0.162],[20.77,8.71,0.36,0.65,-0.094],[21.17,8.87,0.16,0.65,-0.053],[21.56,9.02,-0.06,0.65,0.021],[21.95,9.17,-0.27,0.65,0.138],[22.35,9.33,-0.47,0.65,0.253],[22.75,9.52,-0.62,0.65,0.275],[23.15,9.76,-0.72,0.65,0.276],[23.55,10.01,-0.76,0.61,0.307],[23.95,10.25,-0.72,0.61,0.309],[24.35,10.47,-0.61,0.65,0.241],[24.75,10.66,-0.44,0.65,0.114],[25.15,10.83,-0.25,0.65,0.015],[25.55,10.99,-0.05,0.65,-0.033],[25.95,11.16,0.15,0.65,-0.051],[26.35,11.33,0.35,0.65,-0.084],[26.75,11.52,0.52,0.65,-0.163],[27.15,11.74,0.67,0.65,-0.252],[27.55,11.97,0.77,0.61,-0.312],[27.95,12.2,0.79,0.63,-0.294],[28.35,12.46,0.74,0.65,-0.226],[28.75,12.68,0.63,0.65,-0.17],[29.15,12.89,0.48,0.65,-0.225],[29.55,13.06,0.31,0.0,0.0],[29.95,13.06,0.3,0.0,0.0],[30.35,13.06,0.3,0.0,0.0],[30.75,13.06,0.3,0.0,0.0],[31.1,13.06,0.3,0.0,0.0]]}}},{"id":7,"name":"Track 7 \u2014 F1 Circuit","short":"T7 F1 Circuit","scenario":"Full 15-apex closed circuit (~37 m)","desc":"Endurance circuit combining hairpins, chicanes, and straights. B-Spline sets fastest lap (56.76 s, -3.03 s vs. Nav2); Hybrid A* achieves lowest RMS CTE (4.4 cm / 4.5 cm moving).","waypoints":8,"boxes":[[2.65,-0.93,5.35,0.08,0.0],[7.28,-0.46,4.09,0.08,0.229],[9.09,0.98,2.02,0.08,1.736],[10.01,2.45,2.41,0.08,0.43],[11.52,4.62,3.5,0.08,1.316],[10.37,7.39,3.9,0.08,2.534],[6.9,8.05,3.92,0.08,-2.912],[4.26,6.39,2.91,0.08,-2.122],[2.76,5.22,1.55,0.08,3.065],[1.36,6.62,3.0,0.08,2.018],[-1.07,7.58,3.69,0.08,-2.936],[-3.57,5.59,3.57,0.08,-1.985],[-3.85,2.35,3.4,0.08,-1.317],[-2.61,-0.1,2.37,0.08,-0.785],[-0.89,-0.93,1.82,0.08,-0.0],[2.55,0.93,5.13,0.08,0.0],[6.12,1.16,2.15,0.08,0.229],[7.01,2.22,1.71,0.08,1.736],[8.19,3.65,2.95,0.08,0.43],[9.68,4.88,1.33,0.08,1.316],[9.13,6.01,1.79,0.08,2.534],[7.3,6.25,2.32,0.08,-2.912],[5.34,4.61,3.27,0.08,-2.122],[2.64,3.38,3.75,0.08,3.065],[0.24,4.68,2.62,0.08,2.018],[-0.93,5.72,1.29,0.08,-2.936],[-1.93,4.71,1.97,0.08,-1.985],[-2.05,2.75,2.26,0.08,-1.317],[-1.39,1.3,1.1,0.08,-0.785],[-0.51,0.93,1.06,0.08,0.0]],"cyls":[[0.0,-0.93,0.07],[5.31,-0.93,0.07],[9.26,-0.0,0.07],[8.93,1.95,0.07],[11.08,2.94,0.07],[11.96,6.29,0.07],[8.79,8.49,0.07],[5.01,7.61,0.07],[3.51,5.17,0.07],[2.0,5.28,0.07],[0.72,7.95,0.07],[-2.85,7.21,0.07],[-4.28,3.98,0.07],[-3.43,0.72,0.07],[-1.78,-0.93,0.07],[0.0,0.93,0.07],[5.09,0.93,0.07],[7.14,1.4,0.07],[6.87,3.05,0.07],[9.52,4.26,0.07],[9.84,5.51,0.07],[8.41,6.51,0.07],[6.19,5.99,0.07],[4.49,3.23,0.07],[0.8,3.52,0.07],[-0.32,5.85,0.07],[-1.55,5.59,0.07],[-2.32,3.82,0.07],[-1.77,1.68,0.07],[-1.02,0.93,0.07]],"variants":{"p1":{"status":"SUCCESS","reached":8,"total":8,"time_s":59.79,"dist_m":36.73,"rms_cte_cm":6.1,"rms_cte_all_cm":5.9,"max_cte_cm":31.3,"steer_deg_s":18.9,"steer_rad_s":0.32,"jerks":19,"plan_ms":355.0,"loop_ms":0.17,"clearance_cm":35.3,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.6,0.0,-0.0,0.0,0.0],[1.2,0.0,-0.0,0.0,0.0],[1.78,0.0,-0.0,0.0,0.0],[2.38,0.0,-0.0,0.0,0.0],[2.98,0.0,-0.0,0.0,0.0],[3.58,0.0,-0.0,0.0,0.0],[4.18,0.09,0.0,0.65,0.003],[4.78,0.49,0.01,0.65,-0.009],[5.38,0.87,0.01,0.65,0.0],[5.98,1.25,0.01,0.65,0.002],[6.58,1.64,0.0,0.65,0.0],[7.17,2.02,0.01,0.65,-0.0],[7.77,2.41,0.01,0.65,-0.0],[8.37,2.8,0.01,0.65,-0.0],[8.97,3.2,0.01,0.65,-0.0],[9.57,3.58,0.01,0.65,-0.0],[10.17,3.97,0.01,0.65,-0.0],[10.77,4.35,0.01,0.65,-0.0],[11.37,4.74,0.01,0.63,0.454],[11.97,5.09,0.1,0.65,0.175],[12.57,5.39,0.33,0.65,-0.341],[13.17,5.74,0.47,0.65,0.115],[13.77,6.1,0.57,0.65,0.068],[14.37,6.46,0.7,0.65,-0.108],[14.97,6.83,0.8,0.65,0.031],[15.57,7.22,0.86,0.62,0.46],[16.76,7.63,1.42,0.65,0.037],[17.37,7.71,1.79,0.65,-0.001],[17.96,7.79,2.17,0.57,-0.122],[18.56,7.87,2.43,0.51,-0.5],[19.16,8.09,2.69,0.65,-0.231],[19.76,8.44,2.85,0.65,0.305],[20.36,8.75,3.06,0.65,-0.085],[20.96,9.03,3.31,0.65,-0.104],[21.56,9.35,3.52,0.65,-0.004],[22.14,9.66,3.72,0.65,0.259],[22.74,9.93,3.97,0.65,0.15],[23.34,10.12,4.31,0.65,0.032],[23.94,10.28,4.65,0.65,-0.001],[24.54,10.42,5.0,0.65,-0.013],[25.14,10.59,5.36,0.65,-0.03],[25.74,10.73,5.63,0.3,0.5],[26.34,10.79,5.78,0.3,0.5],[26.93,10.77,5.97,0.31,0.5],[27.53,10.69,6.12,0.48,0.5],[28.13,10.39,6.31,0.65,0.153],[28.73,10.01,6.37,0.65,-0.125],[29.33,9.66,6.46,0.65,-0.043],[29.93,9.3,6.59,0.65,-0.001],[30.53,8.94,6.75,0.65,-0.029],[31.13,8.59,6.92,0.65,0.263],[31.73,8.24,6.98,0.65,0.112],[32.33,7.84,6.97,0.65,-0.012],[32.93,7.45,6.95,0.65,-0.025],[33.53,7.07,6.95,0.65,0.036],[34.13,6.69,6.93,0.65,0.017],[34.73,6.31,6.9,0.54,0.5],[35.33,6.02,6.85,0.56,0.5],[35.93,5.75,6.59,0.65,-0.291],[36.53,5.54,6.3,0.65,-0.34],[37.12,5.23,6.12,0.65,0.281],[37.72,4.92,5.9,0.65,-0.009],[38.31,4.66,5.64,0.65,-0.069],[38.91,4.36,5.37,0.65,0.145],[39.51,4.1,5.11,0.65,-0.043],[40.11,3.85,4.82,0.65,-0.403],[40.71,3.5,4.65,0.65,-0.159],[41.31,3.13,4.62,0.65,0.044],[41.91,2.74,4.6,0.65,-0.028],[42.51,2.35,4.57,0.65,0.029],[43.11,2.02,4.54,0.41,-0.5],[43.71,1.77,4.56,0.48,-0.5],[44.31,1.49,4.77,0.65,0.092],[44.91,1.25,5.04,0.65,-0.032],[45.51,0.95,5.29,0.65,-0.069],[46.11,0.68,5.56,0.65,-0.125],[46.7,0.46,5.86,0.65,-0.091],[47.3,0.26,6.22,0.65,0.199],[47.91,0.03,6.5,0.65,0.377],[48.51,-0.32,6.65,0.65,0.243],[49.1,-0.7,6.66,0.65,0.008],[49.71,-1.07,6.61,0.65,0.017],[50.31,-1.45,6.55,0.65,0.016],[50.91,-1.83,6.49,0.57,0.086],[51.5,-2.06,6.44,0.33,0.5],[52.1,-2.22,6.33,0.54,0.5],[52.7,-2.35,5.98,0.65,0.022],[53.3,-2.41,5.61,0.65,-0.178],[53.9,-2.51,5.25,0.65,-0.045],[54.5,-2.67,4.9,0.65,0.019],[55.1,-2.81,4.54,0.65,0.149],[55.7,-2.89,4.18,0.65,0.13],[56.3,-2.88,3.8,0.65,-0.012],[56.89,-2.85,3.41,0.65,0.014],[57.49,-2.82,3.01,0.65,-0.015],[58.09,-2.8,2.65,0.65,0.037],[58.69,-2.76,2.27,0.65,0.017],[59.29,-2.72,1.88,0.51,0.5],[59.89,-2.66,1.61,0.52,0.5],[60.49,-2.4,1.37,0.65,-0.089],[61.09,-2.05,1.17,0.65,-0.175],[61.68,-1.79,0.93,0.65,0.044],[62.28,-1.5,0.67,0.65,0.104],[62.88,-1.2,0.44,0.65,0.119],[63.48,-0.86,0.28,0.65,0.005],[64.08,-0.54,0.13,0.41,-0.108],[64.68,-0.43,0.08,0.0,0.0],[65.28,-0.43,0.08,0.0,0.0],[65.33,-0.43,0.08,0.0,0.0]]},"p2":{"status":"SUCCESS","reached":8,"total":8,"time_s":56.76,"dist_m":35.87,"rms_cte_cm":9.8,"rms_cte_all_cm":9.4,"max_cte_cm":35.2,"steer_deg_s":10.0,"steer_rad_s":0.16,"jerks":0,"plan_ms":0.71,"loop_ms":0.07,"clearance_cm":30.1,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.55,0.0,0.0,0.0,0.0],[1.1,0.0,-0.0,0.0,0.0],[1.65,0.0,-0.0,0.0,0.0],[2.2,0.0,0.0,0.0,0.0],[2.75,0.0,-0.0,0.0,0.0],[3.3,0.04,0.0,0.42,0.006],[3.85,0.37,0.0,0.65,-0.0],[4.4,0.72,0.0,0.65,-0.001],[4.95,1.08,0.0,0.65,-0.001],[5.5,1.44,0.01,0.65,-0.001],[6.05,1.78,0.01,0.65,-0.001],[6.6,2.15,0.01,0.65,-0.0],[7.15,2.5,0.01,0.65,0.0],[7.69,2.86,0.01,0.65,0.0],[8.24,3.21,0.01,0.65,-0.0],[8.79,3.58,0.0,0.65,0.0],[9.34,3.92,0.0,0.65,0.001],[9.89,4.28,0.0,0.65,-0.0],[10.41,4.6,0.01,0.65,0.277],[10.96,4.94,0.08,0.65,0.143],[11.51,5.26,0.23,0.65,0.006],[12.06,5.57,0.4,0.65,-0.058],[12.61,5.88,0.56,0.65,-0.08],[13.16,6.22,0.69,0.65,-0.067],[13.71,6.56,0.78,0.65,-0.017],[14.26,6.92,0.86,0.65,0.139],[14.81,7.23,0.97,0.58,0.341],[15.35,7.49,1.17,0.61,0.312],[15.9,7.64,1.46,0.65,0.116],[16.45,7.73,1.81,0.62,-0.298],[17.0,7.81,2.08,0.54,-0.388],[17.55,8.01,2.32,0.65,-0.114],[18.1,8.3,2.52,0.65,0.016],[18.65,8.6,2.73,0.65,0.062],[19.2,8.87,2.94,0.65,0.05],[19.75,9.14,3.18,0.65,0.025],[20.3,9.38,3.42,0.65,0.026],[20.85,9.64,3.69,0.65,0.101],[21.4,9.85,3.97,0.65,0.112],[21.95,10.02,4.28,0.65,0.044],[22.5,10.16,4.59,0.65,0.005],[23.05,10.29,4.91,0.65,-0.03],[23.6,10.44,5.26,0.65,0.018],[24.14,10.57,5.51,0.48,0.479],[24.69,10.6,5.76,0.49,0.469],[25.23,10.51,6.0,0.49,0.468],[25.78,10.32,6.15,0.65,0.246],[26.33,9.96,6.26,0.65,-0.047],[26.88,9.63,6.34,0.65,-0.118],[27.42,9.3,6.46,0.65,-0.103],[27.98,9.0,6.62,0.65,0.02],[28.53,8.69,6.81,0.65,0.144],[29.08,8.38,6.94,0.65,0.147],[29.62,8.01,7.01,0.65,0.093],[30.17,7.67,7.01,0.65,0.036],[30.72,7.3,7.0,0.65,0.005],[31.27,6.96,6.99,0.65,-0.011],[31.82,6.58,6.97,0.65,0.004],[32.37,6.24,6.96,0.51,0.431],[32.91,5.99,6.89,0.62,0.298],[33.46,5.71,6.67,0.65,0.057],[34.01,5.47,6.41,0.65,-0.027],[34.56,5.24,6.15,0.65,-0.055],[35.11,4.98,5.9,0.65,-0.05],[35.66,4.69,5.66,0.65,0.005],[36.21,4.43,5.44,0.65,0.064],[36.76,4.17,5.2,0.65,-0.003],[37.31,3.92,4.95,0.65,-0.191],[37.86,3.63,4.75,0.65,-0.216],[38.4,3.3,4.64,0.65,-0.145],[38.95,2.96,4.61,0.65,-0.059],[39.5,2.59,4.62,0.65,0.027],[40.05,2.25,4.64,0.65,0.117],[40.59,1.91,4.62,0.49,-0.457],[41.14,1.64,4.65,0.56,-0.362],[41.69,1.37,4.83,0.65,-0.103],[42.24,1.13,5.08,0.65,0.009],[42.79,0.88,5.35,0.65,0.018],[43.33,0.64,5.6,0.65,-0.035],[43.88,0.39,5.87,0.65,-0.013],[44.43,0.17,6.14,0.65,0.161],[44.98,-0.1,6.38,0.65,0.245],[45.52,-0.41,6.52,0.65,0.183],[46.07,-0.74,6.57,0.65,0.086],[46.62,-1.12,6.56,0.65,0.028],[47.17,-1.45,6.54,0.65,0.238],[47.72,-1.74,6.48,0.49,0.456],[48.27,-1.95,6.34,0.64,0.281],[48.82,-2.14,6.01,0.65,0.079],[49.37,-2.25,5.7,0.65,-0.004],[49.92,-2.36,5.35,0.65,-0.031],[50.47,-2.47,5.05,0.65,-0.018],[51.01,-2.6,4.72,0.65,0.042],[51.56,-2.72,4.38,0.65,0.091],[52.11,-2.81,4.05,0.65,0.098],[52.67,-2.85,3.68,0.65,0.081],[53.21,-2.85,3.35,0.65,0.05],[53.76,-2.82,3.01,0.65,0.023],[54.31,-2.78,2.65,0.65,0.001],[54.86,-2.74,2.3,0.65,-0.008],[55.39,-2.7,1.96,0.65,0.106],[55.94,-2.65,1.66,0.54,0.394],[56.49,-2.48,1.38,0.65,0.164],[57.03,-2.23,1.15,0.65,0.039],[57.59,-1.93,0.94,0.65,0.006],[58.14,-1.64,0.73,0.65,0.031],[58.69,-1.34,0.53,0.65,0.056],[59.24,-1.03,0.36,0.65,0.019],[59.79,-0.7,0.2,0.65,0.002],[60.34,-0.39,0.05,0.0,0.0],[60.89,-0.36,0.03,0.0,0.0],[61.39,-0.36,0.03,0.0,0.0]]},"p3":{"status":"SUCCESS","reached":8,"total":8,"time_s":58.03,"dist_m":37.13,"rms_cte_cm":4.5,"rms_cte_all_cm":4.4,"max_cte_cm":10.4,"steer_deg_s":7.4,"steer_rad_s":0.13,"jerks":0,"plan_ms":2.87,"loop_ms":0.07,"clearance_cm":22.6,"traj":[[0.0,-0.0,0.0,0.0,0.0],[0.55,0.0,0.0,0.0,0.0],[1.1,0.0,0.0,0.0,0.0],[1.65,0.0,-0.0,0.0,0.0],[2.2,0.0,-0.0,0.0,0.0],[2.75,0.0,-0.0,0.0,0.0],[3.3,0.05,0.0,0.42,-0.0],[3.85,0.35,0.0,0.65,-0.0],[4.4,0.69,-0.0,0.65,-0.0],[4.95,1.06,-0.0,0.65,0.0],[5.49,1.39,-0.0,0.65,0.0],[6.04,1.76,-0.0,0.65,-0.0],[6.59,2.11,-0.0,0.65,0.0],[7.14,2.47,-0.0,0.65,-0.0],[7.69,2.82,-0.0,0.65,0.0],[8.24,3.18,-0.0,0.65,0.0],[8.79,3.53,-0.0,0.65,-0.0],[9.34,3.89,-0.0,0.65,0.0],[9.89,4.23,-0.0,0.65,0.0],[10.44,4.61,0.0,0.65,0.201],[10.98,4.95,0.07,0.65,0.099],[11.53,5.29,0.19,0.65,0.03],[12.08,5.6,0.33,0.65,-0.013],[12.63,5.94,0.48,0.65,-0.021],[13.18,6.26,0.62,0.65,-0.062],[13.73,6.59,0.73,0.65,-0.015],[14.28,6.93,0.82,0.65,0.093],[14.83,7.26,0.95,0.65,0.132],[15.38,7.57,1.13,0.65,0.21],[15.93,7.81,1.36,0.65,0.271],[16.48,7.97,1.7,0.65,0.227],[17.03,8.01,2.03,0.64,-0.283],[17.58,8.11,2.37,0.65,-0.18],[18.13,8.28,2.65,0.65,-0.107],[18.66,8.51,2.92,0.65,-0.095],[19.21,8.78,3.16,0.65,-0.058],[19.76,9.07,3.36,0.65,-0.024],[20.31,9.37,3.58,0.65,-0.004],[20.86,9.66,3.76,0.65,0.006],[21.41,9.97,3.95,0.65,0.045],[21.95,10.25,4.16,0.65,0.157],[22.5,10.49,4.4,0.65,0.166],[23.05,10.69,4.7,0.65,0.117],[23.59,10.81,5.02,0.65,0.061],[24.14,10.89,5.35,0.51,0.436],[24.69,10.86,5.6,0.55,0.372],[25.23,10.67,5.87,0.65,0.212],[25.79,10.39,6.06,0.65,0.088],[26.33,10.09,6.23,0.65,0.021],[26.88,9.75,6.39,0.65,-0.013],[27.43,9.45,6.52,0.65,-0.023],[27.98,9.12,6.69,0.65,-0.009],[28.52,8.81,6.85,0.65,0.106],[29.07,8.47,6.99,0.65,0.166],[29.62,8.14,7.05,0.65,0.136],[30.17,7.78,7.05,0.65,0.079],[30.72,7.42,7.0,0.65,0.028],[31.27,7.07,6.92,0.65,-0.002],[31.82,6.73,6.85,0.65,-0.015],[32.37,6.38,6.77,0.65,0.16],[32.92,6.05,6.69,0.65,0.159],[33.47,5.72,6.53,0.65,0.065],[34.02,5.43,6.34,0.65,0.008],[34.57,5.13,6.13,0.65,-0.016],[35.12,4.85,5.93,0.65,0.036],[35.67,4.55,5.71,0.65,0.15],[36.22,4.32,5.48,0.65,0.135],[36.77,4.1,5.17,0.65,-0.013],[37.32,3.93,4.87,0.65,-0.215],[37.87,3.68,4.6,0.65,-0.22],[38.42,3.4,4.44,0.65,-0.146],[38.96,3.08,4.33,0.65,-0.071],[39.51,2.72,4.27,0.65,-0.025],[40.06,2.37,4.22,0.65,-0.089],[40.61,2.02,4.21,0.54,-0.389],[41.16,1.75,4.28,0.61,-0.316],[41.71,1.47,4.5,0.65,-0.155],[42.26,1.27,4.78,0.65,-0.051],[42.81,1.09,5.1,0.65,0.006],[43.36,0.92,5.4,0.65,0.024],[43.91,0.73,5.72,0.65,0.064],[44.46,0.54,6.0,0.65,0.17],[45.01,0.29,6.25,0.65,0.172],[45.55,-0.01,6.44,0.65,0.115],[46.1,-0.35,6.57,0.65,0.056],[46.65,-0.67,6.66,0.65,0.022],[47.2,-1.02,6.74,0.65,0.089],[47.75,-1.37,6.79,0.65,0.23],[48.3,-1.7,6.76,0.57,0.356],[48.85,-1.96,6.61,0.6,0.319],[49.4,-2.17,6.32,0.65,0.192],[49.95,-2.28,6.0,0.65,0.085],[50.5,-2.34,5.66,0.65,0.018],[51.05,-2.38,5.31,0.65,-0.037],[51.6,-2.43,4.98,0.65,-0.099],[52.15,-2.52,4.63,0.65,-0.029],[52.7,-2.63,4.3,0.65,0.022],[53.25,-2.74,3.97,0.65,0.036],[53.79,-2.84,3.64,0.65,0.033],[54.34,-2.92,3.28,0.65,0.036],[54.89,-2.98,2.93,0.65,0.129],[55.44,-3.0,2.6,0.65,0.17],[55.99,-2.95,2.26,0.65,0.131],[56.54,-2.82,1.91,0.65,0.169],[57.09,-2.65,1.62,0.65,0.104],[57.64,-2.41,1.34,0.65,0.043],[58.19,-2.17,1.09,0.65,0.002],[58.72,-1.93,0.86,0.65,-0.015],[59.27,-1.69,0.6,0.65,-0.0],[59.82,-1.44,0.36,0.65,0.099],[60.37,-1.15,0.11,0.65,0.248],[60.92,-0.86,-0.02,0.58,0.343],[61.47,-0.55,-0.04,0.0,0.0],[62.02,-0.54,-0.02,0.0,0.0],[62.57,-0.54,-0.02,0.0,0.0],[62.72,-0.54,-0.02,0.0,0.0]]}}}];
+
+/* ==========================================================================
+   THEME & NAVIGATION STATE
+   ========================================================================== */
+function isDark() {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function getPalette() {
+  if (isDark()) {
+    return {
+      canvasBg: "#0F172A",
+      grid: "#1E293B",
+      axis: "#475569",
+      text: "#E2E8F0",
+      muted: "#94A3B8",
+      wallFill: "#334155",
+      wallStroke: "#64748B",
+      softFill: "rgba(59, 130, 246, 0.14)",
+      softStroke: "rgba(96, 165, 250, 0.40)",
+      forbidFill: "rgba(239, 68, 68, 0.18)",
+      forbidStroke: "rgba(248, 113, 113, 0.65)",
+      rawGhost: "#64748B",
+      fwd: "#10B981",
+      rev: "#60A5FA",
+      amber: "#FBBF24",
+      amberInk: "#FCD34D",
+      crimson: "#F87171",
+      p1: "#F59E0B",
+      p2: "#60A5FA",
+      p3: "#10B981",
+      pointStroke: "#0F172A",
+      labelBg: "rgba(15, 23, 42, 0.85)"
+    };
+  }
+  return {
+    canvasBg: "#FFFFFF",
+    grid: "#EEF2F6",
+    axis: "#CBD5E1",
+    text: "#0F172A",
+    muted: "#64748B",
+    wallFill: "#1E293B",
+    wallStroke: "#0F172A",
+    softFill: "rgba(59, 130, 246, 0.09)",
+    softStroke: "rgba(59, 130, 246, 0.35)",
+    forbidFill: "rgba(220, 38, 38, 0.12)",
+    forbidStroke: "rgba(220, 38, 38, 0.60)",
+    rawGhost: "#94A3B8",
+    fwd: "#047857",
+    rev: "#1D4ED8",
+    amber: "#D97706",
+    amberInk: "#92400E",
+    crimson: "#B91C1C",
+    p1: "#D97706",
+    p2: "#2563EB",
+    p3: "#059669",
+    pointStroke: "#FFFFFF",
+    labelBg: "rgba(255, 255, 255, 0.88)"
+  };
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, rad);
+  } else {
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+}
+
+let activeTab = "hybrid";
+function setActiveTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const on = btn.dataset.tab === tab;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  document.querySelectorAll(".panel").forEach(p => {
+    p.classList.toggle("active", p.id === `panel-${tab}`);
+  });
+  redrawAll();
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setActiveTab(btn.dataset.tab);
+    if (history.replaceState) history.replaceState(null, "", `#${btn.dataset.tab}`);
+  });
+});
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeIcon").innerHTML = next === "dark" ? "&#9728;" : "&#9790;";
+  document.getElementById("themeLabel").textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+  redrawAll();
+});
+
+/* ==========================================================================
+   TAB 1: HYBRID A* STEP 6 ITERATIVE SMOOTHING (EXACT C++17 PORT)
+   ========================================================================== */
+const WHEELBASE_L = 0.26;
+const H_MIN_X = -0.3, H_MAX_X = 3.7, H_MIN_Y = -0.4, H_MAX_Y = 2.0;
+const H_OBSTACLES = [
+  { x0: 1.52, y0: -0.40, x1: 2.04, y1: 0.84, name: "Corner Obstacle" },
+  { x0: -0.30, y0: 1.38, x1: 1.15, y1: 1.72, name: "Pocket Wall" }
+];
+const H_FORBID_PAD = 0.24;
+const H_CHASSIS_OFFSETS = [-0.03, 0.13, 0.27]; // Rear axle, center, front bumper
+
+function distToRect(x, y, r) {
+  const dx = Math.max(r.x0 - x, 0, x - r.x1);
+  const dy = Math.max(r.y0 - y, 0, y - r.y1);
+  return Math.hypot(dx, dy);
+}
+
+function getHybridCost(x, y) {
+  let minD = 99;
+  for (const r of H_OBSTACLES) minD = Math.min(minD, distToRect(x, y, r));
+  if (minD <= 0.0) return 100;
+  if (minD < H_FORBID_PAD) return 75;
+  if (minD < H_FORBID_PAD + 0.14) return 30;
+  return 0;
+}
+
+function isHybridPoseValid(x, y, yaw, checkCol) {
+  if (!checkCol) {
+    return {
+      ok: true,
+      pts: H_CHASSIS_OFFSETS.map(o => ({ x: x + o * Math.cos(yaw), y: y + o * Math.sin(yaw), bad: false }))
+    };
+  }
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  let ok = true;
+  const pts = H_CHASSIS_OFFSETS.map(o => {
+    const px = x + o * c, py = y + o * s;
+    const bad = getHybridCost(px, py) >= 62;
+    if (bad) ok = false;
+    return { x: px, y: py, bad };
+  });
+  return { ok, pts };
+}
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= 2 * Math.PI;
+  while (a <= -Math.PI) a += 2 * Math.PI;
+  return a;
+}
+
+function buildHybridRawPath() {
+  const pts = [];
+  const revCoords = [
+    [0.95, 0.85], [0.76, 0.85], [0.58, 0.90], [0.43, 0.80],
+    [0.27, 0.67], [0.16, 0.50], [0.22, 0.30], [0.35, 0.15]
+  ];
+  const fwdCoords = [
+    [0.54, 0.20], [0.72, 0.33], [0.88, 0.50], [1.05, 0.65],
+    [1.16, 0.86], [1.34, 1.00], [1.54, 1.08], [1.74, 1.04],
+    [1.96, 1.11], [2.18, 1.06], [2.36, 0.94], [2.52, 0.78],
+    [2.68, 0.88], [2.88, 0.82], [3.08, 0.88], [3.28, 0.85]
+  ];
+  for (let i = 0; i < revCoords.length; i++) {
+    pts.push({
+      x: revCoords[i][0], y: revCoords[i][1], dir: -1, yaw: 0,
+      blocked: false, frozen: i === 0 || i === revCoords.length - 1
+    });
+  }
+  for (let i = 0; i < fwdCoords.length; i++) {
+    pts.push({
+      x: fwdCoords[i][0], y: fwdCoords[i][1], dir: +1, yaw: 0,
+      blocked: false, frozen: i === fwdCoords.length - 1
+    });
+  }
+  pts[7].isCusp = true;
+  pts[8].frozen = true;
+  pts[8].isCuspNext = true;
+
+  for (let i = 0; i < pts.length; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(pts.length - 1, i + 1);
+    let y = Math.atan2(pts[b].y - pts[a].y, pts[b].x - pts[a].x);
+    if (pts[i].dir < 0) y = wrapAngle(y + Math.PI);
+    pts[i].yaw = y;
+  }
+  return pts;
+}
+
+const HYBRID_RAW = buildHybridRawPath();
+
+function computeHybridIterations(checkCol) {
+  const states = [];
+  let cur = HYBRID_RAW.map(p => ({ ...p, movedThisIter: false, blockedThisIter: false }));
+  states.push({ pts: cur.map(p => ({ ...p })), moved: 0, blocked: 0 });
+  let totalMoved = 0, totalBlocked = 0;
+
+  for (let iter = 1; iter <= 6; iter++) {
+    const next = cur.map(p => ({ ...p, movedThisIter: false, blockedThisIter: false }));
+    let segStart = 0;
+    while (segStart < next.length) {
+      const segDir = next[segStart].dir;
+      let segEnd = segStart;
+      while (segEnd + 1 < next.length && next[segEnd + 1].dir === segDir) segEnd++;
+      if (segEnd > segStart + 3) {
+        for (let i = segStart + 1; i < segEnd; i++) {
+          const mx = 0.5 * (next[i - 1].x + next[i + 1].x);
+          const my = 0.5 * (next[i - 1].y + next[i + 1].y);
+          const nx = next[i].x + 0.35 * (mx - next[i].x);
+          const ny = next[i].y + 0.35 * (my - next[i].y);
+          let nyaw = Math.atan2(next[i + 1].y - next[i - 1].y, next[i + 1].x - next[i - 1].x);
+          if (segDir < 0) nyaw = wrapAngle(nyaw + Math.PI);
+
+          const chk = isHybridPoseValid(nx, ny, nyaw, checkCol);
+          if (chk.ok) {
+            next[i].x = nx;
+            next[i].y = ny;
+            next[i].yaw = nyaw;
+            next[i].movedThisIter = true;
+            next[i].blocked = false;
+            totalMoved++;
+          } else {
+            next[i].blocked = true;
+            next[i].blockedThisIter = true;
+            totalBlocked++;
+          }
+        }
+      }
+      segStart = segEnd + 1;
+    }
+    cur = next;
+    states.push({ pts: cur.map(p => ({ ...p })), moved: totalMoved, blocked: totalBlocked });
+  }
+  return states;
+}
+
+function computeDiscreteCurvatures(pts) {
+  const kappas = new Array(pts.length).fill(0);
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (pts[i - 1].dir !== pts[i].dir || pts[i + 1].dir !== pts[i].dir) {
+      kappas[i] = 0;
+      continue;
+    }
+    const ax = pts[i].x - pts[i - 1].x, ay = pts[i].y - pts[i - 1].y;
+    const bx = pts[i + 1].x - pts[i].x, by = pts[i + 1].y - pts[i].y;
+    const cx = pts[i + 1].x - pts[i - 1].x, cy = pts[i + 1].y - pts[i - 1].y;
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), lc = Math.hypot(cx, cy);
+    const denom = la * lb * lc;
+    if (denom > 1e-6) {
+      const cross = ax * by - ay * bx;
+      kappas[i] = (2 * cross) / denom;
+    }
+  }
+  return kappas;
+}
+
+const hMainCanvas = document.getElementById("hybridMainCanvas");
+const hMctx = hMainCanvas.getContext("2d");
+const hZoomCanvas = document.getElementById("hybridZoomCanvas");
+const hZctx = hZoomCanvas.getContext("2d");
+const hCurvCanvas = document.getElementById("hybridCurvCanvas");
+const hCctx = hCurvCanvas.getContext("2d");
+
+const hIterSlider = document.getElementById("hIterSlider");
+const hPtSlider = document.getElementById("hPtSlider");
+const hChkCol = document.getElementById("hChkCol");
+hPtSlider.max = HYBRID_RAW.length - 1;
+
+let hCurIter = 0;
+let hSelIdx = 15;
+let hPlayTimer = null;
+
+function w2c(x, y, canvas, minX, maxX, minY, maxY) {
+  const px = ((x - minX) / (maxX - minX)) * canvas.width;
+  const py = canvas.height - ((y - minY) / (maxY - minY)) * canvas.height;
+  return [px, py];
+}
+
+function drawHybridWorld(ctx, canvas, minX, maxX, minY, maxY, pal) {
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1;
+  for (let gx = Math.ceil(minX * 5) / 5; gx <= maxX; gx += 0.2) {
+    const [px] = w2c(gx, 0, canvas, minX, maxX, minY, maxY);
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, canvas.height); ctx.stroke();
+  }
+  for (let gy = Math.ceil(minY * 5) / 5; gy <= maxY; gy += 0.2) {
+    const [, py] = w2c(0, gy, canvas, minX, maxX, minY, maxY);
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(canvas.width, py); ctx.stroke();
+  }
+
+  for (const r of H_OBSTACLES) {
+    const pad2 = H_FORBID_PAD + 0.14;
+    let [x0, y1] = w2c(r.x0 - pad2, r.y0 - pad2, canvas, minX, maxX, minY, maxY);
+    let [x1, y0] = w2c(r.x1 + pad2, r.y1 + pad2, canvas, minX, maxX, minY, maxY);
+    ctx.fillStyle = pal.softFill;
+    ctx.strokeStyle = pal.softStroke;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 4]);
+    drawRoundedRect(ctx, x0, y0, x1 - x0, y1 - y0, 18);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+
+    [x0, y1] = w2c(r.x0 - H_FORBID_PAD, r.y0 - H_FORBID_PAD, canvas, minX, maxX, minY, maxY);
+    [x1, y0] = w2c(r.x1 + H_FORBID_PAD, r.y1 + H_FORBID_PAD, canvas, minX, maxX, minY, maxY);
+    ctx.fillStyle = pal.forbidFill;
+    ctx.strokeStyle = pal.forbidStroke;
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(ctx, x0, y0, x1 - x0, y1 - y0, 12);
+    ctx.fill(); ctx.stroke();
+
+    [x0, y1] = w2c(r.x0, r.y0, canvas, minX, maxX, minY, maxY);
+    [x1, y0] = w2c(r.x1, r.y1, canvas, minX, maxX, minY, maxY);
+    ctx.fillStyle = pal.wallFill;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+
+    if (canvas.width > 600) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(r.name, (x0 + x1) / 2, (y0 + y1) / 2 + 4);
+      ctx.fillStyle = pal.crimson;
+      ctx.font = "700 10.5px system-ui, sans-serif";
+      ctx.fillText("FORBIDDEN (cost >= 62)", (x0 + x1) / 2, y0 - 8);
+    }
+  }
+}
+
+function drawHybrid() {
+  const pal = getPalette();
+  const states = computeHybridIterations(hChkCol.checked);
+  const st = states[hCurIter];
+  const pts = st.pts;
+  const rawK = computeDiscreteCurvatures(HYBRID_RAW);
+  const curK = computeDiscreteCurvatures(pts);
+  const maxSteerDeg = Math.max(...curK.map(k => Math.abs(Math.atan(WHEELBASE_L * k)) * 180 / Math.PI));
+
+  document.getElementById("hIterVal").textContent = `${hCurIter} / 6`;
+  document.getElementById("hStIter").textContent = `${hCurIter} / 6`;
+  document.getElementById("hStMoved").textContent = st.moved;
+  document.getElementById("hStBlocked").textContent = st.blocked;
+  document.getElementById("hStMaxSteer").textContent = `${maxSteerDeg.toFixed(1)}\u00B0`;
+
+  // 1. Main Canvas
+  drawHybridWorld(hMctx, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y, pal);
+
+  hMctx.strokeStyle = pal.rawGhost;
+  hMctx.lineWidth = 2;
+  hMctx.setLineDash([6, 5]);
+  hMctx.beginPath();
+  HYBRID_RAW.forEach((p, i) => {
+    const [px, py] = w2c(p.x, p.y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    if (i === 0) hMctx.moveTo(px, py); else hMctx.lineTo(px, py);
+  });
+  hMctx.stroke();
+  hMctx.setLineDash([]);
+
+  // Reverse segment (0..7)
+  hMctx.strokeStyle = pal.rev;
+  hMctx.lineWidth = 3.2;
+  hMctx.setLineDash([8, 4]);
+  hMctx.beginPath();
+  for (let i = 0; i <= 7; i++) {
+    const [px, py] = w2c(pts[i].x, pts[i].y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    if (i === 0) hMctx.moveTo(px, py); else hMctx.lineTo(px, py);
+  }
+  hMctx.stroke();
+  hMctx.setLineDash([]);
+
+  // Connector CUSP -> fwd
+  {
+    const [x1, y1] = w2c(pts[7].x, pts[7].y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    const [x2, y2] = w2c(pts[8].x, pts[8].y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    hMctx.strokeStyle = pal.fwd;
+    hMctx.lineWidth = 3.2;
+    hMctx.beginPath(); hMctx.moveTo(x1, y1); hMctx.lineTo(x2, y2); hMctx.stroke();
+  }
+
+  // Forward segment (8..end)
+  hMctx.strokeStyle = pal.fwd;
+  hMctx.lineWidth = 3.2;
+  hMctx.beginPath();
+  for (let i = 8; i < pts.length; i++) {
+    const [px, py] = w2c(pts[i].x, pts[i].y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    if (i === 8) hMctx.moveTo(px, py); else hMctx.lineTo(px, py);
+  }
+  hMctx.stroke();
+
+  pts.forEach((p, i) => {
+    const [px, py] = w2c(p.x, p.y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    if (i === hSelIdx) {
+      hMctx.strokeStyle = pal.amber;
+      hMctx.lineWidth = 2.6;
+      hMctx.beginPath(); hMctx.arc(px, py, 11.5, 0, 2 * Math.PI); hMctx.stroke();
+    }
+    hMctx.fillStyle = p.frozen ? pal.amber : (p.blocked ? pal.crimson : (p.dir < 0 ? pal.rev : pal.fwd));
+    hMctx.beginPath(); hMctx.arc(px, py, p.frozen ? 6.5 : 4.8, 0, 2 * Math.PI); hMctx.fill();
+    hMctx.strokeStyle = pal.pointStroke;
+    hMctx.lineWidth = 1.5;
+    hMctx.stroke();
+
+    hMctx.font = "700 11.5px system-ui, sans-serif";
+    hMctx.fillStyle = pal.amberInk;
+    if (i === 0) {
+      hMctx.textAlign = "left";
+      hMctx.fillText("START (frozen)", px + 10, py + 4);
+    } else if (p.isCusp) {
+      hMctx.textAlign = "center";
+      hMctx.fillText("CUSP — Gear Shift (FROZEN)", px + 26, py + 22);
+    } else if (i === pts.length - 1) {
+      hMctx.textAlign = "center";
+      hMctx.fillText("GOAL (frozen)", px - 10, py - 12);
+    }
+  });
+
+  // 2. Zoom Loupe
+  const p = pts[hSelIdx];
+  const zHalfW = 0.55, zHalfH = zHalfW * (hZoomCanvas.height / hZoomCanvas.width);
+  const zMinX = p.x - zHalfW, zMaxX = p.x + zHalfW;
+  const zMinY = p.y - zHalfH, zMaxY = p.y + zHalfH;
+
+  drawHybridWorld(hZctx, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY, pal);
+  document.getElementById("hPtLabel").textContent =
+    `Waypoint P_${hSelIdx} (${p.dir < 0 ? "Reverse z = -0.02" : "Forward z = +0.02"})`;
+  document.getElementById("hPtIdxVal").textContent = hSelIdx;
+
+  const hasPrev = hSelIdx > 0 && pts[hSelIdx - 1].dir === p.dir;
+  const hasNext = hSelIdx < pts.length - 1 && pts[hSelIdx + 1].dir === p.dir;
+  const isMovable = hasPrev && hasNext && !p.frozen;
+
+  hZctx.strokeStyle = p.dir < 0 ? pal.rev : pal.fwd;
+  hZctx.lineWidth = 2.5;
+  hZctx.beginPath();
+  for (let k = Math.max(0, hSelIdx - 2); k <= Math.min(pts.length - 1, hSelIdx + 2); k++) {
+    const [qx, qy] = w2c(pts[k].x, pts[k].y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    if (k === Math.max(0, hSelIdx - 2)) hZctx.moveTo(qx, qy); else hZctx.lineTo(qx, qy);
+  }
+  hZctx.stroke();
+
+  const statusEl = document.getElementById("hPtStatus");
+  const formulaEl = document.getElementById("hFormulaBox");
+
+  if (isMovable) {
+    const pPrev = pts[hSelIdx - 1], pNext = pts[hSelIdx + 1];
+    const mx = 0.5 * (pPrev.x + pNext.x);
+    const my = 0.5 * (pPrev.y + pNext.y);
+    const tryX = p.x + 0.35 * (mx - p.x);
+    const tryY = p.y + 0.35 * (my - p.y);
+    let tryYaw = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x);
+    if (p.dir < 0) tryYaw = wrapAngle(tryYaw + Math.PI);
+    const chk = isHybridPoseValid(tryX, tryY, tryYaw, hChkCol.checked);
+
+    const [ax, ay] = w2c(pPrev.x, pPrev.y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    const [bx, by] = w2c(pNext.x, pNext.y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    const [cx, cy] = w2c(p.x, p.y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    const [mmx, mmy] = w2c(mx, my, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    const [tx, ty] = w2c(tryX, tryY, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+
+    hZctx.strokeStyle = pal.amber;
+    hZctx.lineWidth = 1.6;
+    hZctx.setLineDash([5, 4]);
+    hZctx.beginPath(); hZctx.moveTo(ax, ay); hZctx.lineTo(bx, by); hZctx.stroke();
+
+    hZctx.strokeStyle = pal.muted;
+    hZctx.beginPath(); hZctx.moveTo(cx, cy); hZctx.lineTo(mmx, mmy); hZctx.stroke();
+    hZctx.setLineDash([]);
+
+    hZctx.strokeStyle = chk.ok ? pal.fwd : pal.crimson;
+    hZctx.lineWidth = 3;
+    hZctx.beginPath(); hZctx.moveTo(cx, cy); hZctx.lineTo(tx, ty); hZctx.stroke();
+
+    hZctx.strokeStyle = pal.amber;
+    hZctx.lineWidth = 2.2;
+    hZctx.beginPath();
+    hZctx.moveTo(mmx - 6, mmy - 6); hZctx.lineTo(mmx + 6, mmy + 6);
+    hZctx.moveTo(mmx + 6, mmy - 6); hZctx.lineTo(mmx - 6, mmy + 6);
+    hZctx.stroke();
+    hZctx.fillStyle = pal.amberInk; hZctx.font = "700 11px system-ui, sans-serif"; hZctx.textAlign = "left";
+    hZctx.fillText("M = 0.5(P_i-1 + P_i+1)", mmx + 8, mmy - 4);
+
+    // 3-point chassis footprint at candidate pose
+    const chPts = chk.pts.map(cp => w2c(cp.x, cp.y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY));
+    hZctx.strokeStyle = chk.ok ? pal.fwd : pal.crimson;
+    hZctx.lineWidth = 3.2;
+    hZctx.beginPath(); hZctx.moveTo(chPts[0][0], chPts[0][1]); hZctx.lineTo(chPts[2][0], chPts[2][1]); hZctx.stroke();
+    chk.pts.forEach((cp, idx) => {
+      const [qx, qy] = chPts[idx];
+      hZctx.fillStyle = cp.bad ? pal.crimson : pal.fwd;
+      hZctx.beginPath(); hZctx.arc(qx, qy, 5, 0, 2 * Math.PI); hZctx.fill();
+      hZctx.strokeStyle = pal.pointStroke; hZctx.lineWidth = 1.4; hZctx.stroke();
+    });
+
+    [[ax, ay, "P_i-1"], [bx, by, "P_i+1"]].forEach(([qx, qy, lbl]) => {
+      hZctx.fillStyle = pal.text;
+      hZctx.beginPath(); hZctx.arc(qx, qy, 5.2, 0, 2 * Math.PI); hZctx.fill();
+      hZctx.font = "700 11px system-ui, sans-serif"; hZctx.textAlign = "center";
+      hZctx.fillText(lbl, qx, qy - 10);
+    });
+
+    hZctx.fillStyle = pal.rev;
+    hZctx.beginPath(); hZctx.arc(cx, cy, 6.5, 0, 2 * Math.PI); hZctx.fill();
+    hZctx.strokeStyle = pal.pointStroke; hZctx.lineWidth = 1.8; hZctx.stroke();
+    hZctx.fillStyle = pal.rev; hZctx.font = "700 11.5px system-ui, sans-serif"; hZctx.textAlign = "right";
+    hZctx.fillText("P_i (current)", cx - 9, cy + 4);
+
+    if (chk.ok) {
+      statusEl.className = "status-banner st-ok";
+      statusEl.textContent = "PASS: isPoseValid() = TRUE — all 3 chassis checkpoints (-3, +13, +27 cm) clear of cost >= 62; 35% shift ACCEPTED.";
+    } else {
+      statusEl.className = "status-banner st-blk";
+      statusEl.textContent = "BLOCKED: isPoseValid() = FALSE — chassis enters cost >= 62 halo; move REJECTED and P_i remains at safe position.";
+    }
+    formulaEl.innerHTML =
+      `<span class="kw">M</span>   = 0.5 * (P_${hSelIdx - 1} + P_${hSelIdx + 1}) = (<span class="num">${mx.toFixed(2)}</span>, <span class="num">${my.toFixed(2)}</span>)\n` +
+      `<span class="kw">P'</span>  = P_${hSelIdx} + <span class="num">0.35</span> * (M - P_${hSelIdx}) = (<span class="num">${tryX.toFixed(2)}</span>, <span class="num">${tryY.toFixed(2)}</span>)\n` +
+      `<span class="kw">yaw</span> = atan2(dy, dx)${p.dir < 0 ? " + 180 deg (reverse)" : ""} = <span class="num">${(tryYaw * 180 / Math.PI).toFixed(1)} deg</span>\n` +
+      `<span class="kw">isPoseValid</span>(-3, +13, +27 cm) -> ${chk.ok ? '<span class="kw">OK (update waypoint)</span>' : '<span class="bad">COLLISION >= 62 (keep prior)</span>'}`;
+  } else {
+    const [cx, cy] = w2c(p.x, p.y, hZoomCanvas, zMinX, zMaxX, zMinY, zMaxY);
+    hZctx.fillStyle = pal.amber;
+    hZctx.beginPath(); hZctx.arc(cx, cy, 8, 0, 2 * Math.PI); hZctx.fill();
+    hZctx.strokeStyle = pal.pointStroke; hZctx.lineWidth = 2; hZctx.stroke();
+    statusEl.className = "status-banner st-frz";
+    statusEl.textContent = (p.isCusp || p.isCuspNext)
+      ? "FROZEN: CUSP gear-shift boundary — loop skips this endpoint to preserve the three-point turn reversal."
+      : "FROZEN: START or GOAL endpoint — terminal waypoints are never shifted.";
+    formulaEl.innerHTML =
+      `<span class="kw">for</span> (int i = seg_start + 1; i &lt; seg_end; ++i)\n` +
+      `<span class="cmt">// Waypoint P_${hSelIdx} is a segment boundary -&gt;</span> <span class="num">FROZEN</span>`;
+  }
+
+  // 3. Curvature / Steering Sparkline
+  drawHybridCurvatureChart(rawK, curK, pal);
+}
+
+function drawHybridCurvatureChart(rawK, curK, pal) {
+  const ctx = hCctx, w = hCurvCanvas.width, h = hCurvCanvas.height;
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 56, padR = 20, padT = 18, padB = 30;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const maxDeg = 42;
+
+  // Grid lines
+  ctx.font = "600 11px system-ui, sans-serif";
+  [-30, -15, 0, 15, 30].forEach(deg => {
+    const y = padT + ph / 2 - (deg / maxDeg) * (ph / 2);
+    ctx.strokeStyle = deg === 0 ? pal.axis : pal.grid;
+    ctx.lineWidth = deg === 0 ? 1.4 : 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = pal.muted;
+    ctx.textAlign = "right";
+    ctx.fillText(`${deg}\u00B0`, padL - 8, y + 4);
+  });
+
+  const n = rawK.length;
+  const xAt = i => padL + (i / (n - 1)) * pw;
+  const yAtK = k => {
+    const deg = Math.atan(WHEELBASE_L * k) * 180 / Math.PI;
+    const clamped = Math.max(-maxDeg, Math.min(maxDeg, deg));
+    return padT + ph / 2 - (clamped / maxDeg) * (ph / 2);
+  };
+
+  // Highlight CUSP zone
+  const xCusp = xAt(7.5);
+  ctx.strokeStyle = pal.amber;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(xCusp, padT); ctx.lineTo(xCusp, h - padB); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = pal.amberInk;
+  ctx.textAlign = "center";
+  ctx.fillText("CUSP", xCusp, padT + 10);
+
+  // Selected waypoint marker
+  const xSel = xAt(hSelIdx);
+  ctx.fillStyle = pal.softFill;
+  ctx.fillRect(xSel - 10, padT, 20, ph);
+
+  // Raw iter-0 curve
+  ctx.strokeStyle = pal.rawGhost;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = xAt(i), y = yAtK(rawK[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Current smoothed curve
+  ctx.strokeStyle = pal.fwd;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = xAt(i), y = yAtK(curK[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Dots + x-axis ticks
+  for (let i = 0; i < n; i++) {
+    const x = xAt(i), y = yAtK(curK[i]);
+    if (i === hSelIdx) {
+      ctx.fillStyle = pal.amber;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = pal.pointStroke; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    if (i % 3 === 0 || i === n - 1) {
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.fillText(`P${i}`, x, h - 10);
+    }
+  }
+}
+
+hIterSlider.addEventListener("input", () => { hCurIter = +hIterSlider.value; drawHybrid(); });
+hPtSlider.addEventListener("input", () => { hSelIdx = +hPtSlider.value; drawHybrid(); });
+hChkCol.addEventListener("change", drawHybrid);
+document.getElementById("hBtnStep").addEventListener("click", () => {
+  hCurIter = (hCurIter + 1) % 7;
+  hIterSlider.value = hCurIter;
+  drawHybrid();
+});
+document.getElementById("hBtnReset").addEventListener("click", () => {
+  if (hPlayTimer) { clearInterval(hPlayTimer); hPlayTimer = null; }
+  hCurIter = 0; hIterSlider.value = 0; drawHybrid();
+});
+document.getElementById("hBtnPlay").addEventListener("click", () => {
+  if (hPlayTimer) { clearInterval(hPlayTimer); hPlayTimer = null; return; }
+  hCurIter = 0; hIterSlider.value = 0; drawHybrid();
+  hPlayTimer = setInterval(() => {
+    hCurIter++;
+    if (hCurIter > 6) { clearInterval(hPlayTimer); hPlayTimer = null; return; }
+    hIterSlider.value = hCurIter;
+    drawHybrid();
+  }, 600);
+});
+hMainCanvas.addEventListener("click", e => {
+  const rect = hMainCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (hMainCanvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (hMainCanvas.height / rect.height);
+  const pts = computeHybridIterations(hChkCol.checked)[hCurIter].pts;
+  let best = hSelIdx, bestD = 9999;
+  pts.forEach((p, i) => {
+    const [px, py] = w2c(p.x, p.y, hMainCanvas, H_MIN_X, H_MAX_X, H_MIN_Y, H_MAX_Y);
+    const d = Math.hypot(px - mx, py - my);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  hSelIdx = best;
+  hPtSlider.value = hSelIdx;
+  drawHybrid();
+});
+
+/* ==========================================================================
+   TAB 2: C2 CUBIC B-SPLINE EXPLORER (EXACT EIGEN3 LINEAR SOLVER PORT)
+   ========================================================================== */
+const BS_SCENARIOS = {
+  corner90: {
+    bounds: [-0.2, 4.4, -0.3, 2.7],
+    obstacles: [
+      { type: "box", x0: 1.85, y0: -0.3, x1: 4.4, y1: 1.05, label: "Inner Corner Wall" },
+      { type: "box", x0: -0.2, y0: 2.05, x1: 2.45, y1: 2.7, label: "Outer North Wall" }
+    ],
+    raw: [
+      [0.30, 0.35], [0.65, 0.35], [1.00, 0.35], [1.28, 0.35],
+      [1.28, 0.70], [1.28, 1.05], [1.28, 1.40], [1.28, 1.56],
+      [1.65, 1.56], [2.05, 1.56], [2.45, 1.56], [2.85, 1.56],
+      [3.25, 1.56], [3.65, 1.56], [4.05, 1.56]
+    ]
+  },
+  chicane: {
+    bounds: [-0.2, 4.6, -0.4, 2.4],
+    obstacles: [
+      { type: "box", x0: 1.35, y0: -0.4, x1: 1.95, y1: 1.10, label: "South Baffle" },
+      { type: "box", x0: 2.55, y0: 0.90, x1: 3.15, y1: 2.40, label: "North Baffle" }
+    ],
+    raw: [
+      [0.25, 0.45], [0.65, 0.45], [0.95, 0.45], [0.95, 0.95],
+      [0.95, 1.55], [1.35, 1.65], [1.80, 1.65], [2.22, 1.65],
+      [2.22, 1.15], [2.22, 0.42], [2.65, 0.38], [3.15, 0.38],
+      [3.60, 0.48], [3.95, 0.80], [4.30, 0.95]
+    ]
+  },
+  obstacles: {
+    bounds: [-0.2, 4.6, -0.3, 2.3],
+    obstacles: [
+      { type: "cyl", cx: 1.45, cy: 1.18, r: 0.24, label: "Pillar 1" },
+      { type: "cyl", cx: 2.55, cy: 0.78, r: 0.24, label: "Pillar 2" },
+      { type: "cyl", cx: 3.55, cy: 1.25, r: 0.24, label: "Pillar 3" }
+    ],
+    raw: [
+      [0.25, 1.00], [0.60, 1.00], [0.90, 0.88], [1.20, 0.58],
+      [1.55, 0.55], [1.90, 0.75], [2.15, 1.20], [2.55, 1.45],
+      [2.95, 1.35], [3.15, 0.85], [3.48, 0.62], [3.85, 0.72],
+      [4.15, 0.96], [4.35, 1.00]
+    ]
+  }
+};
+const BS_FORBID_PAD = 0.22;
+
+function getBsCost(x, y, obsList) {
+  let minD = 99;
+  for (const o of obsList) {
+    if (o.type === "box") {
+      minD = Math.min(minD, distToRect(x, y, o));
+    } else {
+      minD = Math.min(minD, Math.hypot(x - o.cx, y - o.cy) - o.r);
+    }
+  }
+  if (minD <= 0) return 100;
+  if (minD < BS_FORBID_PAD) return 70; // >= 50 collision
+  if (minD < BS_FORBID_PAD + 0.14) return 28;
+  return 0;
+}
+
+// Solve (I + lambda * D2^T * D2) P = Q with pinned endpoints P_0 = Q_0, P_{n-1} = Q_{n-1}
+function solveLinearSystem(A, b) {
+  const n = A.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+    }
+    [M[col], M[pivot]] = [M[pivot], M[col]];
+    const diag = M[col][col];
+    if (Math.abs(diag) < 1e-12) continue;
+    for (let j = col; j <= n; j++) M[col][j] /= diag;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const factor = M[r][col];
+      for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
+    }
+  }
+  return M.map(row => row[n]);
+}
+
+function smoothControlPoints(Q, s) {
+  const n = Q.length;
+  if (n < 4 || s <= 1e-6) return Q.map(p => [p[0], p[1]]);
+  const lam = 25.0 * s * s;
+  const A = Array.from({ length: n }, (_, i) => {
+    const row = new Array(n).fill(0);
+    row[i] = 1.0;
+    return row;
+  });
+  // Accumulate lambda * D2^T D2 for interior differences (j = 1..n-2): [1, -2, 1]
+  for (let j = 1; j < n - 1; j++) {
+    const idx = [j - 1, j, j + 1];
+    const w = [1, -2, 1];
+    for (let a = 0; a < 3; a++) {
+      for (let b = 0; b < 3; b++) {
+        A[idx[a]][idx[b]] += lam * w[a] * w[b];
+      }
+    }
+  }
+  // Pin start and end rows exactly as in bspline_trajectory_node.cpp lines 130-133
+  A[0].fill(0); A[0][0] = 1.0;
+  A[n - 1].fill(0); A[n - 1][n - 1] = 1.0;
+
+  const px = solveLinearSystem(A, Q.map(p => p[0]));
+  const py = solveLinearSystem(A, Q.map(p => p[1]));
+  return px.map((x, i) => [x, py[i]]);
+}
+
+function coxDeBoor(i, k, t, knots) {
+  if (k === 0) {
+    if (t >= knots[i] && t < knots[i + 1]) return 1.0;
+    if (Math.abs(t - knots[knots.length - 1]) < 1e-9 && i === knots.length - 2 && t >= knots[i]) return 1.0;
+    return 0.0;
+  }
+  const d1 = knots[i + k] - knots[i];
+  const d2 = knots[i + k + 1] - knots[i + 1];
+  let v = 0;
+  if (d1 > 1e-9) v += ((t - knots[i]) / d1) * coxDeBoor(i, k - 1, t, knots);
+  if (d2 > 1e-9) v += ((knots[i + k + 1] - t) / d2) * coxDeBoor(i + 1, k - 1, t, knots);
+  return v;
+}
+
+function evaluateCubicBSpline(P, numSamples) {
+  const n = P.length;
+  const k = 3;
+  const m = n + k + 1;
+  const knots = new Array(m);
+  for (let i = 0; i <= k; i++) knots[i] = 0.0;
+  for (let i = m - k - 1; i < m; i++) knots[i] = 1.0;
+  const interior = m - 2 * (k + 1);
+  for (let i = 1; i <= interior; i++) knots[k + i] = i / (interior + 1);
+
+  const out = [];
+  for (let s = 0; s < numSamples; s++) {
+    if (s === 0) {
+      out.push([P[0][0], P[0][1]]);
+      continue;
+    }
+    if (s === numSamples - 1) {
+      out.push([P[n - 1][0], P[n - 1][1]]);
+      continue;
+    }
+    const t = s / (numSamples - 1);
+    let x = 0, y = 0, wSum = 0;
+    for (let i = 0; i < n; i++) {
+      const b = coxDeBoor(i, k, t, knots);
+      if (b > 0) {
+        x += b * P[i][0];
+        y += b * P[i][1];
+        wSum += b;
+      }
+    }
+    if (wSum > 1e-9) out.push([x / wSum, y / wSum]);
+  }
+  return out;
+}
+
+function densifyPolyline(pts, stepM) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
+    const d = Math.hypot(dx, dy);
+    const segs = Math.max(1, Math.round(d / stepM));
+    for (let k = 1; k <= segs; k++) {
+      out.push([pts[i - 1][0] + (dx * k) / segs, pts[i - 1][1] + (dy * k) / segs]);
+    }
+  }
+  return out;
+}
+
+function pathCurvatureProfile(pts) {
+  const sArr = [0];
+  for (let i = 1; i < pts.length; i++) {
+    sArr.push(sArr[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  }
+  const kArr = new Array(pts.length).fill(0);
+  const stride = Math.max(1, Math.round(pts.length / 45));
+  for (let i = stride; i < pts.length - stride; i++) {
+    const ax = pts[i][0] - pts[i - stride][0], ay = pts[i][1] - pts[i - stride][1];
+    const bx = pts[i + stride][0] - pts[i][0], by = pts[i + stride][1] - pts[i][1];
+    const cx = pts[i + stride][0] - pts[i - stride][0], cy = pts[i + stride][1] - pts[i - stride][1];
+    const denom = Math.hypot(ax, ay) * Math.hypot(bx, by) * Math.hypot(cx, cy);
+    if (denom > 1e-6) kArr[i] = (2 * (ax * by - ay * bx)) / denom;
+  }
+  return { sArr, kArr };
+}
+
+const bsMainCanvas = document.getElementById("bsplineMainCanvas");
+const bsMctx = bsMainCanvas.getContext("2d");
+const bsCurvCanvas = document.getElementById("bsCurvCanvas");
+const bsCctx = bsCurvCanvas.getContext("2d");
+const bsVelCanvas = document.getElementById("bsVelCanvas");
+const bsVctx = bsVelCanvas.getContext("2d");
+
+const bsScenarioEl = document.getElementById("bsScenario");
+const bsSliderS = document.getElementById("bsSliderS");
+const bsAutoBackoff = document.getElementById("bsAutoBackoff");
+const bsShowCtrl = document.getElementById("bsShowCtrl");
+const bsSliderAy = document.getElementById("bsSliderAy");
+
+function drawBSpline() {
+  const pal = getPalette();
+  const sc = BS_SCENARIOS[bsScenarioEl.value];
+  const [minX, maxX, minY, maxY] = sc.bounds;
+  const reqS = +bsSliderS.value;
+  const ayMax = +bsSliderAy.value;
+  const vMax = 0.60;
+
+  document.getElementById("bsValS").textContent = reqS.toFixed(2);
+  document.getElementById("bsValAy").textContent = `${ayMax.toFixed(2)} m/s\u00B2`;
+
+  let effS = reqS;
+  let ctrlPts = smoothControlPoints(sc.raw, effS);
+  let curve = evaluateCubicBSpline(ctrlPts, 100);
+  let colIdx = curve.findIndex(pt => getBsCost(pt[0], pt[1], sc.obstacles) >= 50);
+  let backoffs = 0;
+
+  if (bsAutoBackoff.checked && colIdx !== -1) {
+    let tryS = reqS;
+    while (tryS > 0.001) {
+      tryS = Math.max(0, Math.round((tryS - 0.1) * 100) / 100);
+      backoffs++;
+      const cp = smoothControlPoints(sc.raw, tryS);
+      const cv = evaluateCubicBSpline(cp, 100);
+      const ci = cv.findIndex(pt => getBsCost(pt[0], pt[1], sc.obstacles) >= 50);
+      effS = tryS;
+      ctrlPts = cp;
+      curve = cv;
+      colIdx = ci;
+      if (ci === -1) break;
+    }
+  }
+
+  const isSafe = colIdx === -1;
+  const rawDense = densifyPolyline(sc.raw, 0.05);
+  const rawProf = pathCurvatureProfile(rawDense);
+  const bsProf = pathCurvatureProfile(curve);
+
+  const rawMaxK = Math.max(...rawProf.kArr.map(Math.abs), 0.01);
+  const bsMaxK = Math.max(...bsProf.kArr.map(Math.abs));
+  const redPct = Math.max(0, (1 - bsMaxK / rawMaxK) * 100);
+  const bsMaxDeltaDeg = Math.atan(WHEELBASE_L * bsMaxK) * 180 / Math.PI;
+  const lam = 25 * effS * effS;
+
+  document.getElementById("bsStEffS").textContent = effS.toFixed(2);
+  document.getElementById("bsStEffS").nextElementSibling.textContent = `Effective s (\u03BB = ${lam.toFixed(2)})`;
+  document.getElementById("bsStKRed").textContent = `-${redPct.toFixed(0)}%`;
+  document.getElementById("bsStMaxDelta").textContent = `${bsMaxDeltaDeg.toFixed(1)}\u00B0`;
+  const stSafeEl = document.getElementById("bsStSafe");
+  stSafeEl.textContent = isSafe ? "SAFE" : "COLLISION";
+  stSafeEl.parentElement.className = isSafe ? "mini-stat" : "mini-stat red";
+
+  // Draw 2D Costmap + Curves
+  bsMctx.fillStyle = pal.canvasBg;
+  bsMctx.fillRect(0, 0, bsMainCanvas.width, bsMainCanvas.height);
+
+  bsMctx.strokeStyle = pal.grid;
+  bsMctx.lineWidth = 1;
+  for (let gx = Math.ceil(minX * 4) / 4; gx <= maxX; gx += 0.25) {
+    const [px] = w2c(gx, 0, bsMainCanvas, minX, maxX, minY, maxY);
+    bsMctx.beginPath(); bsMctx.moveTo(px, 0); bsMctx.lineTo(px, bsMainCanvas.height); bsMctx.stroke();
+  }
+  for (let gy = Math.ceil(minY * 4) / 4; gy <= maxY; gy += 0.25) {
+    const [, py] = w2c(0, gy, bsMainCanvas, minX, maxX, minY, maxY);
+    bsMctx.beginPath(); bsMctx.moveTo(0, py); bsMctx.lineTo(bsMainCanvas.width, py); bsMctx.stroke();
+  }
+
+  const sx = bsMainCanvas.width / (maxX - minX);
+  for (const o of sc.obstacles) {
+    if (o.type === "box") {
+      let [x0, y1] = w2c(o.x0 - BS_FORBID_PAD, o.y0 - BS_FORBID_PAD, bsMainCanvas, minX, maxX, minY, maxY);
+      let [x1, y0] = w2c(o.x1 + BS_FORBID_PAD, o.y1 + BS_FORBID_PAD, bsMainCanvas, minX, maxX, minY, maxY);
+      bsMctx.fillStyle = pal.forbidFill;
+      bsMctx.strokeStyle = pal.forbidStroke;
+      bsMctx.lineWidth = 1.4;
+      drawRoundedRect(bsMctx, x0, y0, x1 - x0, y1 - y0, 14);
+      bsMctx.fill(); bsMctx.stroke();
+
+      [x0, y1] = w2c(o.x0, o.y0, bsMainCanvas, minX, maxX, minY, maxY);
+      [x1, y0] = w2c(o.x1, o.y1, bsMainCanvas, minX, maxX, minY, maxY);
+      bsMctx.fillStyle = pal.wallFill;
+      bsMctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      bsMctx.fillStyle = "#FFFFFF";
+      bsMctx.font = "700 12px system-ui, sans-serif";
+      bsMctx.textAlign = "center";
+      bsMctx.fillText(o.label, (x0 + x1) / 2, (y0 + y1) / 2 + 4);
+    } else {
+      const [cx, cy] = w2c(o.cx, o.cy, bsMainCanvas, minX, maxX, minY, maxY);
+      bsMctx.fillStyle = pal.forbidFill;
+      bsMctx.strokeStyle = pal.forbidStroke;
+      bsMctx.lineWidth = 1.4;
+      bsMctx.beginPath(); bsMctx.arc(cx, cy, (o.r + BS_FORBID_PAD) * sx, 0, 2 * Math.PI); bsMctx.fill(); bsMctx.stroke();
+
+      bsMctx.fillStyle = pal.wallFill;
+      bsMctx.beginPath(); bsMctx.arc(cx, cy, o.r * sx, 0, 2 * Math.PI); bsMctx.fill();
+      bsMctx.fillStyle = "#FFFFFF";
+      bsMctx.font = "700 11px system-ui, sans-serif";
+      bsMctx.textAlign = "center";
+      bsMctx.fillText(o.label, cx, cy + 4);
+    }
+  }
+
+  // Raw A* polyline
+  bsMctx.strokeStyle = pal.amber;
+  bsMctx.lineWidth = 2.2;
+  bsMctx.setLineDash([6, 4]);
+  bsMctx.beginPath();
+  sc.raw.forEach((pt, i) => {
+    const [px, py] = w2c(pt[0], pt[1], bsMainCanvas, minX, maxX, minY, maxY);
+    if (i === 0) bsMctx.moveTo(px, py); else bsMctx.lineTo(px, py);
+  });
+  bsMctx.stroke();
+  bsMctx.setLineDash([]);
+
+  // Control polygon P
+  if (bsShowCtrl.checked) {
+    bsMctx.strokeStyle = "rgba(99, 102, 241, 0.45)";
+    bsMctx.lineWidth = 1.3;
+    bsMctx.beginPath();
+    ctrlPts.forEach((pt, i) => {
+      const [px, py] = w2c(pt[0], pt[1], bsMainCanvas, minX, maxX, minY, maxY);
+      if (i === 0) bsMctx.moveTo(px, py); else bsMctx.lineTo(px, py);
+    });
+    bsMctx.stroke();
+
+    ctrlPts.forEach((pt, i) => {
+      const [px, py] = w2c(pt[0], pt[1], bsMainCanvas, minX, maxX, minY, maxY);
+      bsMctx.fillStyle = (i === 0 || i === ctrlPts.length - 1) ? pal.amber : "#6366F1";
+      bsMctx.beginPath(); bsMctx.arc(px, py, (i === 0 || i === ctrlPts.length - 1) ? 6 : 4, 0, 2 * Math.PI); bsMctx.fill();
+      bsMctx.strokeStyle = pal.pointStroke; bsMctx.lineWidth = 1.3; bsMctx.stroke();
+    });
+  }
+
+  // C2 B-Spline curve
+  bsMctx.strokeStyle = isSafe ? pal.p2 : pal.crimson;
+  bsMctx.lineWidth = 3.8;
+  bsMctx.beginPath();
+  curve.forEach((pt, i) => {
+    const [px, py] = w2c(pt[0], pt[1], bsMainCanvas, minX, maxX, minY, maxY);
+    if (i === 0) bsMctx.moveTo(px, py); else bsMctx.lineTo(px, py);
+  });
+  bsMctx.stroke();
+
+  // Collision marker if unsafe
+  if (!isSafe) {
+    const [px, py] = w2c(curve[colIdx][0], curve[colIdx][1], bsMainCanvas, minX, maxX, minY, maxY);
+    bsMctx.strokeStyle = pal.crimson;
+    bsMctx.lineWidth = 2.6;
+    bsMctx.beginPath(); bsMctx.arc(px, py, 12, 0, 2 * Math.PI); bsMctx.stroke();
+    bsMctx.fillStyle = pal.crimson;
+    bsMctx.font = "700 11.5px system-ui, sans-serif";
+    bsMctx.textAlign = "center";
+    bsMctx.fillText("COST >= 50", px, py - 16);
+  }
+
+  // Start / Goal labels
+  const [sx0, sy0] = w2c(sc.raw[0][0], sc.raw[0][1], bsMainCanvas, minX, maxX, minY, maxY);
+  const last = sc.raw[sc.raw.length - 1];
+  const [gx0, gy0] = w2c(last[0], last[1], bsMainCanvas, minX, maxX, minY, maxY);
+  bsMctx.fillStyle = pal.amberInk;
+  bsMctx.font = "700 11.5px system-ui, sans-serif";
+  bsMctx.textAlign = "left";
+  bsMctx.fillText("START (pinned)", sx0 + 10, sy0 - 8);
+  bsMctx.textAlign = "right";
+  bsMctx.fillText("GOAL (pinned)", gx0 - 10, gy0 - 10);
+
+  // Status & Formula
+  const banner = document.getElementById("bsStatusBanner");
+  if (isSafe && backoffs === 0) {
+    banner.className = "status-banner st-ok";
+    banner.textContent = `SAFE: Requested s = ${reqS.toFixed(2)} passes costmap collision check (< 50) on first attempt with 0 backoff steps.`;
+  } else if (isSafe && backoffs > 0) {
+    banner.className = "status-banner st-frz";
+    banner.textContent = `SAFETY BACKOFF: Requested s = ${reqS.toFixed(2)} clipped cost >= 50 halo; backed off ${backoffs}x to s = ${effS.toFixed(2)} for a collision-free C\u00B2 path.`;
+  } else {
+    banner.className = "status-banner st-blk";
+    banner.textContent = `COLLISION AT s = ${effS.toFixed(2)}: Curve cuts into cost >= 50 halo. Enable Auto Safety Backoff (or lower s) to restore safe clearance.`;
+  }
+
+  document.getElementById("bsFormulaBox").innerHTML =
+    `<span class="kw">(I + &lambda; D2^T D2) P</span> = Q,  &lambda; = 25 * s^2 = <span class="num">${lam.toFixed(2)}</span>\n` +
+    `<span class="kw">Peak |&kappa;|</span>: Raw A* <span class="num">${rawMaxK.toFixed(2)} m^-1</span> -> B-Spline <span class="num">${bsMaxK.toFixed(2)} m^-1</span> (<span class="kw">-${redPct.toFixed(0)}%</span>)\n` +
+    `<span class="kw">isCollisionFree</span>(cost &lt; 50) -> ${isSafe ? '<span class="kw">PASS</span>' : '<span class="bad">FAIL (corner clip)</span>'}`;
+
+  // Draw Steering & Speed Profile Charts
+  drawBSplineProfile(bsCctx, bsCurvCanvas, rawProf, bsProf, "steer", ayMax, vMax, pal);
+  drawBSplineProfile(bsVctx, bsVelCanvas, rawProf, bsProf, "vel", ayMax, vMax, pal);
+}
+
+function drawBSplineProfile(ctx, canvas, rawProf, bsProf, mode, ayMax, vMax, pal) {
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 48, padR = 14, padT = 14, padB = 26;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const maxS = Math.max(rawProf.sArr[rawProf.sArr.length - 1], bsProf.sArr[bsProf.sArr.length - 1], 0.1);
+
+  const xAt = s => padL + (s / maxS) * pw;
+  ctx.font = "600 10.5px system-ui, sans-serif";
+
+  if (mode === "steer") {
+    const maxDeg = 42;
+    const yAt = k => {
+      const d = Math.max(-maxDeg, Math.min(maxDeg, Math.atan(WHEELBASE_L * k) * 180 / Math.PI));
+      return padT + ph / 2 - (d / maxDeg) * (ph / 2);
+    };
+    [-30, 0, 30].forEach(d => {
+      const y = padT + ph / 2 - (d / maxDeg) * (ph / 2);
+      ctx.strokeStyle = d === 0 ? pal.axis : pal.grid;
+      ctx.lineWidth = d === 0 ? 1.3 : 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.textAlign = "right";
+      ctx.fillText(`${d}\u00B0`, padL - 6, y + 3.5);
+    });
+
+    // Raw A*
+    ctx.strokeStyle = pal.p1;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    rawProf.sArr.forEach((s, i) => {
+      const x = xAt(s), y = yAt(rawProf.kArr[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // B-Spline
+    ctx.strokeStyle = pal.p2;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    bsProf.sArr.forEach((s, i) => {
+      const x = xAt(s), y = yAt(bsProf.kArr[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  } else {
+    const vOfK = k => Math.max(0.18, Math.min(vMax, Math.sqrt(ayMax / (Math.abs(k) + 1e-4))));
+    const yAtV = v => padT + ph - (v / 0.7) * ph;
+
+    [0.2, 0.4, 0.6].forEach(v => {
+      const y = yAtV(v);
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.textAlign = "right";
+      ctx.fillText(`${v.toFixed(1)}`, padL - 6, y + 3.5);
+    });
+
+    ctx.strokeStyle = pal.p1;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    rawProf.sArr.forEach((s, i) => {
+      const x = xAt(s), y = yAtV(vOfK(rawProf.kArr[i]));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = pal.p2;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    bsProf.sArr.forEach((s, i) => {
+      const x = xAt(s), y = yAtV(vOfK(bsProf.kArr[i]));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  // Arc-length ticks
+  for (let t = 0; t <= 4; t++) {
+    const s = (t / 4) * maxS;
+    ctx.fillStyle = pal.muted;
+    ctx.textAlign = "center";
+    ctx.fillText(`${s.toFixed(1)} m`, xAt(s), h - 8);
+  }
+}
+
+[bsScenarioEl, bsSliderS, bsAutoBackoff, bsShowCtrl, bsSliderAy].forEach(el => {
+  el.addEventListener("input", drawBSpline);
+  el.addEventListener("change", drawBSpline);
+});
+
+/* ==========================================================================
+   TAB 3: 7-TRACK GAZEBO BENCHMARK DASHBOARD (21 REAL RUNS)
+   ========================================================================== */
+const VARIANT_META = {
+  p1: { label: "P1 Nav2 A*", short: "Nav2 A*", cls: "p1" },
+  p2: { label: "P2 C\u00B2 B-Spline", short: "B-Spline", cls: "p2" },
+  p3: { label: "P3 3D Hybrid A*", short: "Hybrid A*", cls: "p3" }
+};
+
+let bmSelectedTrackId = 5; // Start on Track 5 Trap (showstopper)
+let bmPlotMode = "steer";  // "steer" or "vel"
+let bmReplayFrac = 1.0;    // 0..1 (1 = full trajectories)
+let bmReplayRaf = null;
+let bmReplayStartMs = 0;
+
+const bmTrajCanvas = document.getElementById("bmTrajCanvas");
+const bmTctx = bmTrajCanvas.getContext("2d");
+const bmTelemCanvas = document.getElementById("bmTelemCanvas");
+const bmPctx = bmTelemCanvas.getContext("2d");
+const bmBarCanvas = document.getElementById("bmBarCanvas");
+const bmBctx = bmBarCanvas.getContext("2d");
+
+const bmTimeSlider = document.getElementById("bmTimeSlider");
+const bmTimeVal = document.getElementById("bmTimeVal");
+const bmBarMetric = document.getElementById("bmBarMetric");
+
+function getSelectedTrack() {
+  return BENCHMARK_TRACKS.find(t => t.id === bmSelectedTrackId) || BENCHMARK_TRACKS[0];
+}
+
+function initBenchmarkUI() {
+  const pillsEl = document.getElementById("trackPills");
+  pillsEl.innerHTML = "";
+  BENCHMARK_TRACKS.forEach(tr => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pill" + (tr.id === bmSelectedTrackId ? " active" : "") + (tr.id === 5 ? " highlight" : "");
+    btn.textContent = tr.id === 5 ? `${tr.short} (Reverse Trap)` : tr.short;
+    btn.dataset.tid = tr.id;
+    btn.addEventListener("click", () => selectTrack(tr.id));
+    pillsEl.appendChild(btn);
+  });
+
+  renderBenchmarkTable();
+}
+
+function selectTrack(tid) {
+  stopReplay();
+  bmSelectedTrackId = tid;
+  bmReplayFrac = 1.0;
+  bmTimeSlider.value = 100;
+  bmTimeVal.textContent = "Full";
+  document.querySelectorAll("#trackPills .pill").forEach(b => {
+    b.classList.toggle("active", +b.dataset.tid === tid);
+  });
+  document.querySelectorAll("#bmTableBody tr[data-tid]").forEach(r => {
+    r.classList.toggle("selected-track", +r.dataset.tid === tid);
+  });
+  drawBenchmarkAll();
+}
+
+function stopReplay() {
+  if (bmReplayRaf) {
+    cancelAnimationFrame(bmReplayRaf);
+    bmReplayRaf = null;
+    document.getElementById("bmBtnPlay").textContent = "\u25B6 Replay Side-by-Side";
+  }
+}
+
+function drawBenchmarkAll() {
+  if (!BENCHMARK_TRACKS.length) return;
+  const tr = getSelectedTrack();
+  document.getElementById("bmTrackTitle").textContent = tr.name;
+  document.getElementById("bmTrackScenario").textContent = `${tr.scenario} (${tr.waypoints} waypoints)`;
+  document.getElementById("bmTrackDesc").innerHTML = `<strong>Engineering Takeaway:</strong> ${tr.desc}`;
+
+  renderVariantCards(tr);
+  drawBenchmarkTrajectories(tr);
+  drawBenchmarkTelemetry(tr);
+  drawBenchmarkBars();
+}
+
+function renderVariantCards(tr) {
+  const container = document.getElementById("bmVariantCards");
+  const vars = ["p1", "p2", "p3"];
+  const completed = vars.filter(k => tr.variants[k].status === "SUCCESS");
+  const bestTime = completed.length ? Math.min(...completed.map(k => tr.variants[k].time_s)) : null;
+  const bestCte = completed.length ? Math.min(...completed.map(k => tr.variants[k].rms_cte_cm)) : null;
+  const bestSteer = completed.length ? Math.min(...completed.map(k => tr.variants[k].steer_deg_s)) : null;
+  const bestPlan = completed.length ? Math.min(...completed.map(k => tr.variants[k].plan_ms)) : null;
+
+  container.innerHTML = vars.map(k => {
+    const v = tr.variants[k];
+    const ok = v.status === "SUCCESS";
+    const badgeCls = ok ? "badge-ok" : (v.status === "ESTOP" ? "badge-warn" : "badge-fail");
+    const badgeTxt = ok ? `OK ${v.reached}/${v.total}` : `${v.status} ${v.reached}/${v.total}`;
+    const fmt = (val, suf) => (val === null || val === undefined) ? "\u2014" : `${val}${suf}`;
+    return `
+      <div class="v-card ${k}">
+        <div class="v-card-head">
+          <span class="v-name">${VARIANT_META[k].label}</span>
+          <span class="badge-pill ${badgeCls}">${badgeTxt}</span>
+        </div>
+        <div class="metric-row"><span class="mk">Lap Time</span><span class="mv ${ok && v.time_s === bestTime ? "best" : ""}">${v.time_s.toFixed(2)} s</span></div>
+        <div class="metric-row"><span class="mk">RMS CTE (moving)</span><span class="mv ${ok && v.rms_cte_cm === bestCte ? "best" : ""}">${fmt(v.rms_cte_cm, " cm")}</span></div>
+        <div class="metric-row"><span class="mk">Steering |&delta;&#775;|</span><span class="mv ${ok && v.steer_deg_s === bestSteer ? "best" : ""}">${v.steer_deg_s.toFixed(1)}&deg;/s ${v.steer_rad_s != null ? `(${v.steer_rad_s.toFixed(2)} r/s)` : ""}</span></div>
+        <div class="metric-row"><span class="mk">Jerks (&gt;120&deg;/s)</span><span class="mv ${ok && v.jerks === 0 ? "best" : ""}">${v.jerks}</span></div>
+        <div class="metric-row"><span class="mk">Plan / Loop</span><span class="mv ${ok && v.plan_ms === bestPlan ? "best" : ""}">${v.plan_ms} / ${v.loop_ms.toFixed(2)} ms</span></div>
+        <div class="metric-row"><span class="mk">Min LiDAR</span><span class="mv">${v.clearance_cm.toFixed(1)} cm</span></div>
+      </div>`;
+  }).join("");
+}
+
+function computeTrackBounds(tr) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const b of tr.boxes) {
+    const hw = b[2] / 2, hh = b[3] / 2;
+    const c = Math.abs(Math.cos(b[4])), s = Math.abs(Math.sin(b[4]));
+    const ex = hw * c + hh * s, ey = hw * s + hh * c;
+    minX = Math.min(minX, b[0] - ex); maxX = Math.max(maxX, b[0] + ex);
+    minY = Math.min(minY, b[1] - ey); maxY = Math.max(maxY, b[1] + ey);
+  }
+  for (const cyl of tr.cyls) {
+    minX = Math.min(minX, cyl[0] - cyl[2]); maxX = Math.max(maxX, cyl[0] + cyl[2]);
+    minY = Math.min(minY, cyl[1] - cyl[2]); maxY = Math.max(maxY, cyl[1] + cyl[2]);
+  }
+  const pad = 0.45;
+  return [minX - pad, maxX + pad, minY - pad, maxY + pad];
+}
+
+function drawBenchmarkTrajectories(tr) {
+  const pal = getPalette();
+  const ctx = bmTctx, w = bmTrajCanvas.width, h = bmTrajCanvas.height;
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const [bMinX, bMaxX, bMinY, bMaxY] = computeTrackBounds(tr);
+  const bw = bMaxX - bMinX, bh = bMaxY - bMinY;
+  const scale = Math.min((w - 44) / bw, (h - 44) / bh);
+  const ox = (w - bw * scale) / 2;
+  const oy = (h - bh * scale) / 2;
+  const toPx = (x, y) => [ox + (x - bMinX) * scale, h - oy - (y - bMinY) * scale];
+
+  // 1-meter grid
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1;
+  for (let gx = Math.ceil(bMinX); gx <= Math.floor(bMaxX); gx++) {
+    const [px] = toPx(gx, 0);
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+  }
+  for (let gy = Math.ceil(bMinY); gy <= Math.floor(bMaxY); gy++) {
+    const [, py] = toPx(0, gy);
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
+  }
+
+  // Exact SDF Boxes
+  ctx.fillStyle = pal.wallFill;
+  for (const b of tr.boxes) {
+    const [cx, cy] = toPx(b[0], b[1]);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-b[4]);
+    const rw = Math.max(3, b[2] * scale);
+    const rh = Math.max(3, b[3] * scale);
+    ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
+    ctx.restore();
+  }
+
+  // Exact SDF Cylinders
+  for (const cyl of tr.cyls) {
+    const [cx, cy] = toPx(cyl[0], cyl[1]);
+    ctx.fillStyle = pal.wallFill;
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(3.5, cyl[2] * scale), 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = pal.crimson;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  const maxSimT = Math.max(
+    ...["p1", "p2", "p3"].map(k => {
+      const traj = tr.variants[k].traj;
+      return traj.length ? traj[traj.length - 1][0] : 1;
+    })
+  );
+  const cutoffT = bmReplayFrac * maxSimT;
+
+  const show = {
+    p1: document.getElementById("bmShowP1").checked,
+    p2: document.getElementById("bmShowP2").checked,
+    p3: document.getElementById("bmShowP3").checked
+  };
+  const colors = { p1: pal.p1, p2: pal.p2, p3: pal.p3 };
+
+  ["p1", "p2", "p3"].forEach(k => {
+    if (!show[k]) return;
+    const traj = tr.variants[k].traj;
+    if (!traj.length) return;
+
+    ctx.strokeStyle = colors[k];
+    ctx.lineWidth = k === "p3" ? 3.2 : 2.5;
+    if (k === "p1") ctx.setLineDash([7, 4]);
+    ctx.beginPath();
+    let lastPt = traj[0];
+    for (let i = 0; i < traj.length; i++) {
+      const pt = traj[i];
+      if (pt[0] > cutoffT && bmReplayFrac < 0.999) break;
+      lastPt = pt;
+      const [px, py] = toPx(pt[1], pt[2]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Highlight reverse segments on Hybrid A* with bold dots
+    if (k === "p3") {
+      for (let i = 0; i < traj.length; i++) {
+        const pt = traj[i];
+        if (pt[0] > cutoffT && bmReplayFrac < 0.999) break;
+        if (pt[3] < -0.02) {
+          const [px, py] = toPx(pt[1], pt[2]);
+          ctx.fillStyle = pal.rev;
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 2 * Math.PI); ctx.fill();
+        }
+      }
+    }
+
+    // Active / End marker
+    const [ex, ey] = toPx(lastPt[1], lastPt[2]);
+    ctx.fillStyle = colors[k];
+    ctx.beginPath(); ctx.arc(ex, ey, 6.2, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = pal.pointStroke; ctx.lineWidth = 2; ctx.stroke();
+
+    // Label special outcomes at final/current position
+    if (tr.variants[k].status !== "SUCCESS" && (bmReplayFrac >= 0.999 || lastPt[0] >= traj[traj.length - 1][0] - 0.3)) {
+      ctx.font = "700 11px system-ui, sans-serif";
+      const lbl = tr.variants[k].status === "ESTOP" ? "P2 E-STOP (23.4 cm)" : "P1 TIMEOUT";
+      const tw = ctx.measureText(lbl).width + 10;
+      const ly = tr.variants[k].status === "ESTOP" ? ey - 24 : ey + 14;
+      ctx.fillStyle = pal.labelBg;
+      drawRoundedRect(ctx, ex - tw / 2, ly - 10, tw, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = pal.crimson;
+      ctx.textAlign = "center";
+      ctx.fillText(lbl, ex, ly + 3);
+    } else if (bmReplayFrac < 0.999 && lastPt[3] < -0.02) {
+      ctx.font = "700 10.5px system-ui, sans-serif";
+      ctx.fillStyle = pal.rev;
+      ctx.textAlign = "center";
+      ctx.fillText("REV", ex, ey - 10);
+    }
+  });
+
+  // Start marker (0, 0)
+  const [sx, sy] = toPx(0, 0);
+  ctx.fillStyle = pal.text;
+  ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("START", sx + 8, sy - 6);
+
+  // Scale bar (1.0 m)
+  const barPx = scale * 1.0;
+  ctx.strokeStyle = pal.muted;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(18, h - 18); ctx.lineTo(18 + barPx, h - 18);
+  ctx.moveTo(18, h - 22); ctx.lineTo(18, h - 14);
+  ctx.moveTo(18 + barPx, h - 22); ctx.lineTo(18 + barPx, h - 14);
+  ctx.stroke();
+  ctx.fillStyle = pal.muted;
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("1.0 m", 18 + barPx + 6, h - 14);
+}
+
+function drawBenchmarkTelemetry(tr) {
+  const pal = getPalette();
+  const ctx = bmPctx, w = bmTelemCanvas.width, h = bmTelemCanvas.height;
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 48, padR = 14, padT = 16, padB = 28;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const vars = ["p1", "p2", "p3"];
+  const colors = { p1: pal.p1, p2: pal.p2, p3: pal.p3 };
+  const maxT = Math.max(...vars.map(k => {
+    const a = tr.variants[k].traj;
+    return a.length ? a[a.length - 1][0] : 1;
+  }));
+
+  const isSteer = bmPlotMode === "steer";
+  const yMin = isSteer ? -0.55 : -0.40;
+  const yMax = isSteer ? 0.55 : 0.72;
+  const xAt = t => padL + (t / maxT) * pw;
+  const yAt = v => padT + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+  ctx.font = "600 10.5px system-ui, sans-serif";
+  const ticks = isSteer ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.3, 0, 0.3, 0.6];
+  ticks.forEach(tv => {
+    const y = yAt(tv);
+    ctx.strokeStyle = tv === 0 ? pal.axis : pal.grid;
+    ctx.lineWidth = tv === 0 ? 1.3 : 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.textAlign = "right";
+    ctx.fillText(isSteer ? `${Math.round(tv * 180 / Math.PI)}\u00B0` : `${tv.toFixed(1)}`, padL - 6, y + 3.5);
+  });
+
+  // Replay vertical cursor
+  if (bmReplayFrac < 0.999) {
+    const cx = xAt(bmReplayFrac * maxT);
+    ctx.strokeStyle = pal.amber;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  vars.forEach(k => {
+    const showEl = document.getElementById(`bmShow${k.toUpperCase()}`);
+    if (showEl && !showEl.checked) return;
+    const traj = tr.variants[k].traj;
+    if (!traj.length) return;
+    ctx.strokeStyle = colors[k];
+    ctx.lineWidth = k === "p3" ? 2.2 : 1.7;
+    ctx.beginPath();
+    traj.forEach((pt, i) => {
+      const val = isSteer ? pt[4] : pt[3];
+      const x = xAt(pt[0]);
+      const y = yAt(Math.max(yMin, Math.min(yMax, val)));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+
+  for (let i = 0; i <= 4; i++) {
+    const t = (i / 4) * maxT;
+    ctx.fillStyle = pal.muted; ctx.textAlign = "center";
+    ctx.fillText(`${t.toFixed(0)} s`, xAt(t), h - 8);
+  }
+
+  document.getElementById("bmTelemHint").textContent = isSteer
+    ? "Recorded steering angle \u03B4(t) [\u00B0] from 20 Hz Gazebo CSVs. Notice P1 Nav2 A* high-frequency oscillations vs. smooth P2/P3 commands."
+    : "Recorded linear velocity v(t) [m/s] from 20 Hz Gazebo CSVs. Negative v(t) on Track 5 shows P3 Hybrid A* reversing cleanly before its forward gear shift.";
+}
+
+function drawBenchmarkBars() {
+  const pal = getPalette();
+  const ctx = bmBctx, w = bmBarCanvas.width, h = bmBarCanvas.height;
+  ctx.fillStyle = pal.canvasBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const metric = bmBarMetric.value;
+  const isLog = metric === "plan_ms";
+  const padL = 62, padR = 24, padT = 26, padB = 46;
+  const pw = w - padL - padR, ph = h - padT - padB;
+
+  const vals = [];
+  BENCHMARK_TRACKS.forEach(tr => {
+    ["p1", "p2", "p3"].forEach(k => {
+      const v = tr.variants[k][metric];
+      if (v != null && v > 0) vals.push(v);
+    });
+  });
+  const maxVal = Math.max(...vals, 1) * 1.12;
+  const logMin = -0.8, logMax = Math.ceil(Math.log10(Math.max(...vals, 10)) * 10) / 10 + 0.15;
+
+  const yOf = val => {
+    if (isLog) {
+      const lv = Math.log10(Math.max(val, 0.16));
+      return padT + ph - ((lv - logMin) / (logMax - logMin)) * ph;
+    }
+    return padT + ph - (val / maxVal) * ph;
+  };
+
+  // Horizontal grid
+  ctx.font = "600 11px system-ui, sans-serif";
+  const yTicks = isLog ? [0.2, 1, 5, 20, 100, 500, 1500] : [0, maxVal * 0.25, maxVal * 0.5, maxVal * 0.75, maxVal];
+  yTicks.forEach(tv => {
+    const y = yOf(tv);
+    if (y < padT - 4 || y > padT + ph + 4) return;
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.textAlign = "right";
+    ctx.fillText(isLog ? `${tv} ms` : (tv >= 10 ? tv.toFixed(0) : tv.toFixed(2)), padL - 8, y + 4);
+  });
+
+  const groupW = pw / BENCHMARK_TRACKS.length;
+  const barW = Math.min(34, (groupW - 26) / 3);
+  const colors = { p1: pal.p1, p2: pal.p2, p3: pal.p3 };
+
+  BENCHMARK_TRACKS.forEach((tr, ti) => {
+    const gx = padL + ti * groupW;
+    if (tr.id === bmSelectedTrackId) {
+      ctx.fillStyle = pal.softFill;
+      drawRoundedRect(ctx, gx + 4, padT - 6, groupW - 8, ph + 12, 8);
+      ctx.fill();
+    }
+
+    const totalBarsW = barW * 3 + 8;
+    const startX = gx + (groupW - totalBarsW) / 2;
+
+    ["p1", "p2", "p3"].forEach((k, vi) => {
+      const vObj = tr.variants[k];
+      const val = vObj[metric];
+      const bx = startX + vi * (barW + 4);
+      const ok = vObj.status === "SUCCESS";
+
+      if (val == null) {
+        ctx.fillStyle = pal.crimson;
+        ctx.font = "700 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(vObj.status === "ESTOP" ? "E-STOP" : "T/O", bx + barW / 2, padT + ph - 6);
+        return;
+      }
+
+      const topY = yOf(val);
+      const bh = Math.max(3, padT + ph - topY);
+      ctx.fillStyle = colors[k];
+      ctx.globalAlpha = ok ? 1.0 : 0.42;
+      drawRoundedRect(ctx, bx, topY, barW, bh, 4);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      if (!ok) {
+        ctx.strokeStyle = pal.crimson;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      const lbl = val >= 100 ? val.toFixed(0) : (val >= 10 ? val.toFixed(1) : val.toFixed(2));
+      ctx.fillText(lbl, bx + barW / 2, topY - 5);
+    });
+
+    ctx.fillStyle = tr.id === bmSelectedTrackId ? pal.emerald : pal.text;
+    ctx.font = "700 11.5px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(tr.short, gx + groupW / 2, h - 18);
+  });
+}
+
+function renderBenchmarkTable() {
+  const tbody = document.getElementById("bmTableBody");
+  let html = "";
+  BENCHMARK_TRACKS.forEach(tr => {
+    const vars = ["p1", "p2", "p3"];
+    const okVars = vars.filter(k => tr.variants[k].status === "SUCCESS");
+    const bestTime = Math.min(...okVars.map(k => tr.variants[k].time_s));
+    const bestCte = Math.min(...okVars.map(k => tr.variants[k].rms_cte_cm));
+    const bestSteer = Math.min(...okVars.map(k => tr.variants[k].steer_deg_s));
+    const bestPlan = Math.min(...okVars.map(k => tr.variants[k].plan_ms));
+
+    vars.forEach((k, idx) => {
+      const v = tr.variants[k];
+      const ok = v.status === "SUCCESS";
+      const dotColor = k === "p1" ? "#D97706" : (k === "p2" ? "#2563EB" : "#059669");
+      const badgeCls = ok ? "badge-ok" : (v.status === "ESTOP" ? "badge-warn" : "badge-fail");
+      const badgeTxt = ok ? `OK (${v.reached}/${v.total})` : `${v.status} (${v.reached}/${v.total})`;
+      html += `<tr data-tid="${tr.id}" class="${tr.id === bmSelectedTrackId ? "selected-track" : ""}">
+        <td>${idx === 0 ? `<strong>${tr.short}</strong>` : ""}</td>
+        <td><span class="tag-dot" style="background:${dotColor};"></span>${VARIANT_META[k].label}</td>
+        <td><span class="badge-pill ${badgeCls}">${badgeTxt}</span></td>
+        <td class="num ${ok && v.time_s === bestTime ? "best-cell" : ""}">${v.time_s.toFixed(2)}</td>
+        <td class="num">${v.dist_m.toFixed(2)}</td>
+        <td class="num ${ok && v.rms_cte_cm === bestCte ? "best-cell" : ""}">${v.rms_cte_cm != null ? v.rms_cte_cm.toFixed(1) : "\u2014"}</td>
+        <td class="num">${v.max_cte_cm != null ? v.max_cte_cm.toFixed(1) : "\u2014"}</td>
+        <td class="num ${ok && v.steer_deg_s === bestSteer ? "best-cell" : ""}">${v.steer_deg_s.toFixed(1)}</td>
+        <td class="num">${v.steer_rad_s != null ? v.steer_rad_s.toFixed(2) : "\u2014"}</td>
+        <td class="num ${ok && v.jerks === 0 ? "best-cell" : ""}">${v.jerks}</td>
+        <td class="num ${ok && v.plan_ms === bestPlan ? "best-cell" : ""}">${v.plan_ms >= 10 ? v.plan_ms.toFixed(0) : v.plan_ms.toFixed(2)}</td>
+        <td class="num">${v.loop_ms.toFixed(2)}</td>
+        <td class="num">${v.clearance_cm.toFixed(1)}</td>
+      </tr>`;
+    });
+  });
+
+  // 6-Track Common Averages (matching column values above & docs/04)
+  const summaryRows = [
+    { k: "p1", status: "6/7", time: "27.83", dist: "16.81", cte: "5.6", maxCte: "\u2014", deg: "18.7", rad: "0.28", jerks: "56", plan: "335.2", loop: "0.20", cl: "42.2" },
+    { k: "p2", status: "6/7", time: "25.89", dist: "16.44", cte: "10.4", maxCte: "\u2014", deg: "9.1", rad: "0.14", jerks: "0", plan: "0.57", loop: "0.13", cl: "40.1" },
+    { k: "p3", status: "7/7", time: "26.42", dist: "16.70", cte: "5.5", maxCte: "\u2014", deg: "8.5", rad: "0.13", jerks: "1", plan: "2.50", loop: "0.15", cl: "40.9" }
+  ];
+  summaryRows.forEach((s, idx) => {
+    const dotColor = s.k === "p1" ? "#D97706" : (s.k === "p2" ? "#2563EB" : "#059669");
+    html += `<tr class="summary-row">
+      <td>${idx === 0 ? "6-Track Avg*" : ""}</td>
+      <td><span class="tag-dot" style="background:${dotColor};"></span>${VARIANT_META[s.k].label}</td>
+      <td><span class="badge-pill ${s.status === "7/7" ? "badge-ok" : "badge-warn"}">${s.status} tracks</span></td>
+      <td class="num ${s.k === "p2" ? "best-cell" : ""}">${s.time}</td>
+      <td class="num ${s.k === "p2" ? "best-cell" : ""}">${s.dist}</td>
+      <td class="num ${s.k === "p3" ? "best-cell" : ""}">${s.cte}</td>
+      <td class="num">${s.maxCte}</td>
+      <td class="num ${s.k === "p3" ? "best-cell" : ""}">${s.deg}</td>
+      <td class="num ${s.k === "p3" ? "best-cell" : ""}">${s.rad}</td>
+      <td class="num ${s.k === "p2" ? "best-cell" : ""}">${s.jerks}</td>
+      <td class="num ${s.k === "p2" ? "best-cell" : ""}">${s.plan}</td>
+      <td class="num">${s.loop}</td>
+      <td class="num">${s.cl}</td>
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+  tbody.querySelectorAll("tr[data-tid]").forEach(row => {
+    row.addEventListener("click", () => selectTrack(+row.dataset.tid));
+  });
+}
+
+document.getElementById("bmBtnPlay").addEventListener("click", () => {
+  if (bmReplayRaf) { stopReplay(); return; }
+  const tr = getSelectedTrack();
+  const maxSimT = Math.max(...["p1", "p2", "p3"].map(k => {
+    const a = tr.variants[k].traj; return a.length ? a[a.length - 1][0] : 1;
+  }));
+  const durationMs = 6500;
+  bmReplayStartMs = performance.now();
+  document.getElementById("bmBtnPlay").textContent = "\u23F8 Pause Replay";
+
+  function step(now) {
+    const frac = Math.min(1.0, (now - bmReplayStartMs) / durationMs);
+    bmReplayFrac = frac;
+    bmTimeSlider.value = Math.round(frac * 100);
+    bmTimeVal.textContent = `${(frac * maxSimT).toFixed(1)} s`;
+    drawBenchmarkTrajectories(tr);
+    drawBenchmarkTelemetry(tr);
+    if (frac < 1.0) {
+      bmReplayRaf = requestAnimationFrame(step);
+    } else {
+      stopReplay();
+      bmTimeVal.textContent = "Full";
+    }
+  }
+  bmReplayRaf = requestAnimationFrame(step);
+});
+
+document.getElementById("bmBtnReset").addEventListener("click", () => {
+  stopReplay();
+  bmReplayFrac = 1.0;
+  bmTimeSlider.value = 100;
+  bmTimeVal.textContent = "Full";
+  const tr = getSelectedTrack();
+  drawBenchmarkTrajectories(tr);
+  drawBenchmarkTelemetry(tr);
+});
+
+bmTimeSlider.addEventListener("input", () => {
+  stopReplay();
+  bmReplayFrac = +bmTimeSlider.value / 100;
+  const tr = getSelectedTrack();
+  const maxSimT = Math.max(...["p1", "p2", "p3"].map(k => {
+    const a = tr.variants[k].traj; return a.length ? a[a.length - 1][0] : 1;
+  }));
+  bmTimeVal.textContent = bmReplayFrac >= 0.995 ? "Full" : `${(bmReplayFrac * maxSimT).toFixed(1)} s`;
+  drawBenchmarkTrajectories(tr);
+  drawBenchmarkTelemetry(tr);
+});
+
+["bmShowP1", "bmShowP2", "bmShowP3"].forEach(id => {
+  document.getElementById(id).addEventListener("change", () => {
+    const tr = getSelectedTrack();
+    drawBenchmarkTrajectories(tr);
+    drawBenchmarkTelemetry(tr);
+  });
+});
+
+document.getElementById("bmPlotSteer").addEventListener("click", () => {
+  bmPlotMode = "steer";
+  document.getElementById("bmPlotSteer").className = "btn btn-dark";
+  document.getElementById("bmPlotVel").className = "btn";
+  drawBenchmarkTelemetry(getSelectedTrack());
+});
+document.getElementById("bmPlotVel").addEventListener("click", () => {
+  bmPlotMode = "vel";
+  document.getElementById("bmPlotVel").className = "btn btn-dark";
+  document.getElementById("bmPlotSteer").className = "btn";
+  drawBenchmarkTelemetry(getSelectedTrack());
+});
+
+bmBarMetric.addEventListener("change", drawBenchmarkBars);
+
+function redrawAll() {
+  drawHybrid();
+  drawBSpline();
+  if (BENCHMARK_TRACKS.length) drawBenchmarkAll();
+}
+
+// Initialize
+initBenchmarkUI();
+const initialHash = (window.location.hash || "").replace("#", "");
+if (["hybrid", "bspline", "benchmark"].includes(initialHash)) {
+  setActiveTab(initialHash);
+} else {
+  redrawAll();
+}
+</script>
+</body>
+</html>
