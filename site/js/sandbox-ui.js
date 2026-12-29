@@ -35,85 +35,57 @@ const PLANNER_LABELS = {
   p3: { name: "P3 3D Hybrid A*", short: "P3 Hybrid A*", mode: "hybrid", colorKey: "p3" }
 };
 
-function isDarkTheme() {
-  return document.documentElement.getAttribute("data-theme") === "dark";
-}
+const VALEN_CANVAS_PALETTE = {
+  bg: "#0d0c11",
+  gridMajor: "rgba(255, 255, 255, 0.09)",
+  gridMinor: "rgba(255, 255, 255, 0.045)",
+  scaleText: "rgba(255, 255, 255, 0.48)",
+  border: "rgba(255, 255, 255, 0.12)",
+  text: "rgba(255, 255, 255, 0.86)",
+  muted: "rgba(255, 255, 255, 0.52)",
+  wallFill: "#221f2b",
+  wallStroke: "rgba(209, 181, 255, 0.24)",
+  wallHover: "#d1b5ff",
+  wallHoverFill: "#2e2640",
+  p1: "#e6b468",
+  p2: "#8ab4f8",
+  p3: "#d1b5ff",
+  p3Rev: "#f0abfc",
+  cusp: "#fbbf24",
+  treeFwd: "rgba(209, 181, 255, 0.16)",
+  treeRev: "rgba(240, 171, 252, 0.14)",
+  lidarRay: "rgba(209, 181, 255, 0.13)",
+  lidarHit: "rgba(228, 210, 255, 0.45)",
+  coneSafeFill: "rgba(229, 115, 115, 0.16)",
+  coneSafeStroke: "#e57373",
+  coneDangerFill: "rgba(229, 115, 115, 0.34)",
+  coneDangerStroke: "#fca5a5",
+  estop: "#e57373",
+  carBody: "#1e1b29",
+  carStroke: "#d1b5ff",
+  axle: "rgba(255, 255, 255, 0.22)",
+  wheelFront: "#e4d2ff",
+  wheelRear: "#9a94ad",
+  fpSafe: "rgba(209, 181, 255, 0.22)",
+  fpHit: "#e57373",
+  start: "#8fd3c5",
+  goal: "#e57373",
+  wp: "#e4d2ff",
+  wpText: "#2e1d4e",
+  previewFill: "rgba(209, 181, 255, 0.16)",
+  previewStroke: "#d1b5ff",
+  labelBg: "rgba(13, 12, 17, 0.90)",
+  labelBorder: "rgba(255, 255, 255, 0.10)",
+  telemGrid: "rgba(255, 255, 255, 0.08)",
+  telemAxis: "rgba(255, 255, 255, 0.16)",
+  telemSteer: "#d1b5ff",
+  telemVel: "#8ab4f8",
+  telemCursor: "#e6b468",
+  telemLabel: "rgba(255, 255, 255, 0.58)"
+};
 
 function getSandboxPalette() {
-  if (isDarkTheme()) {
-    return {
-      bg: "#0F172A",
-      gridMajor: "#253449",
-      gridMinor: "#172233",
-      border: "#475569",
-      text: "#E2E8F0",
-      muted: "#94A3B8",
-      wallFill: "#334155",
-      wallStroke: "#94A3B8",
-      wallHover: "#38BDF8",
-      p1: "#F59E0B",
-      p2: "#60A5FA",
-      p3: "#10B981",
-      p3Rev: "#38BDF8",
-      cusp: "#FBBF24",
-      treeFwd: "rgba(16, 185, 129, 0.26)",
-      treeRev: "rgba(56, 189, 248, 0.30)",
-      lidarRay: "rgba(56, 189, 248, 0.22)",
-      lidarHit: "rgba(56, 189, 248, 0.72)",
-      coneSafeFill: "rgba(16, 185, 129, 0.16)",
-      coneSafeStroke: "rgba(16, 185, 129, 0.65)",
-      coneDangerFill: "rgba(239, 68, 68, 0.26)",
-      coneDangerStroke: "rgba(248, 113, 113, 0.90)",
-      carBody: "#1E293B",
-      carStroke: "#F8FAFC",
-      wheel: "#F1F5F9",
-      fpSafe: "rgba(16, 185, 129, 0.75)",
-      fpHit: "rgba(248, 113, 113, 0.90)",
-      start: "#10B981",
-      goal: "#F43F5E",
-      wp: "#A78BFA",
-      previewFill: "rgba(56, 189, 248, 0.22)",
-      previewStroke: "#38BDF8",
-      labelBg: "rgba(15, 23, 42, 0.88)",
-      axis: "#475569"
-    };
-  }
-  return {
-    bg: "#FFFFFF",
-    gridMajor: "#DCE4EE",
-    gridMinor: "#F1F5F9",
-    border: "#94A3B8",
-    text: "#0F172A",
-    muted: "#64748B",
-    wallFill: "#1E293B",
-    wallStroke: "#0F172A",
-    wallHover: "#2563EB",
-    p1: "#D97706",
-    p2: "#2563EB",
-    p3: "#059669",
-    p3Rev: "#0284C7",
-    cusp: "#D97706",
-    treeFwd: "rgba(5, 150, 105, 0.22)",
-    treeRev: "rgba(2, 132, 199, 0.25)",
-    lidarRay: "rgba(14, 165, 233, 0.22)",
-    lidarHit: "rgba(2, 132, 199, 0.75)",
-    coneSafeFill: "rgba(5, 150, 105, 0.14)",
-    coneSafeStroke: "rgba(5, 150, 105, 0.60)",
-    coneDangerFill: "rgba(220, 38, 38, 0.22)",
-    coneDangerStroke: "rgba(220, 38, 38, 0.88)",
-    carBody: "#FFFFFF",
-    carStroke: "#0F172A",
-    wheel: "#0F172A",
-    fpSafe: "rgba(5, 150, 105, 0.75)",
-    fpHit: "rgba(220, 38, 38, 0.90)",
-    start: "#047857",
-    goal: "#E11D48",
-    wp: "#7C3AED",
-    previewFill: "rgba(37, 99, 235, 0.18)",
-    previewStroke: "#2563EB",
-    labelBg: "rgba(255, 255, 255, 0.90)",
-    axis: "#CBD5E1"
-  };
+  return VALEN_CANVAS_PALETTE;
 }
 
 function clamp(v, lo, hi) {
@@ -370,7 +342,6 @@ function initSandbox() {
     const rows = costmap.rows;
     const img = hmCtx.createImageData(cols, rows);
     const data = img.data;
-    const dark = isDarkTheme();
 
     for (let gy = 0; gy < rows; gy++) {
       // Flip Y when writing to canvas ImageData (row 0 in ImageData is top = max Y)
@@ -383,23 +354,25 @@ function initSandbox() {
           continue;
         }
         if (c >= 99) {
-          // Inscribed lethal zone
-          data[idx] = 220;
-          data[idx + 1] = 38;
-          data[idx + 2] = 38;
-          data[idx + 3] = dark ? 115 : 85;
+          // Inscribed lethal zone: calm muted coral (0.44 alpha)
+          data[idx] = 229;
+          data[idx + 1] = 115;
+          data[idx + 2] = 115;
+          data[idx + 3] = 112;
         } else if (c >= 50) {
+          // High inflation: smooth plum-to-coral ramp (0.24..0.38 alpha)
           const t = (c - 50) / 49;
-          data[idx] = Math.round(234 + t * 5);
-          data[idx + 1] = Math.round(138 - t * 80);
-          data[idx + 2] = Math.round(40 - t * 10);
-          data[idx + 3] = Math.round((dark ? 45 : 35) + t * 55);
+          data[idx] = Math.round(147 + t * 82);
+          data[idx + 1] = Math.round(112 + t * 3);
+          data[idx + 2] = Math.round(219 - t * 104);
+          data[idx + 3] = Math.round((0.24 + t * 0.14) * 255);
         } else {
+          // Low/mid inflation: translucent plum rgba(147, 112, 219, 0.06..0.24)
           const t = c / 50;
-          data[idx] = 59;
-          data[idx + 1] = 130;
-          data[idx + 2] = 246;
-          data[idx + 3] = Math.round(t * (dark ? 52 : 38));
+          data[idx] = 147;
+          data[idx + 1] = 112;
+          data[idx + 2] = 219;
+          data[idx + 3] = Math.round((0.06 + t * 0.18) * 255);
         }
       }
     }
@@ -504,7 +477,7 @@ function initSandbox() {
 
   function setPlaying(next) {
     isPlaying = next;
-    els.btnPlay.textContent = isPlaying ? "\u23F8 Pause" : "\u25B6 Play";
+    els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
     if (isPlaying) {
       const sim = sims[activeDriver];
       const maxIdx = sim && sim.frames ? sim.frames.length - 1 : 0;
@@ -593,7 +566,7 @@ function initSandbox() {
       const jerks = s && s.frames.length ? String(s.servoJerks) : "\u2014";
 
       return `<tr data-sb-driver="${k}" class="${isDriver ? "selected-track" : ""}" title="Click to drive animated vehicle with ${meta.name}">
-        <td><span class="tag-dot" style="background:${dotCol};"></span><strong>${meta.short}</strong>${isDriver ? ' <span class="mono" style="font-size:10px;opacity:0.75;">(ACTIVE)</span>' : ""}</td>
+        <td><span class="tag-dot" style="background:${dotCol};"></span><strong>${meta.short}</strong>${isDriver ? ' <span class="mono" style="font-size:10px;opacity:0.75;">(Active)</span>' : ""}</td>
         <td>${formatStatusBadge(p, s)}</td>
         <td class="num ${pOk && p.planTimeMs === bestPlanMs ? "best-cell" : ""}">${planMs}</td>
         <td class="num">${pathLen}</td>
@@ -673,13 +646,16 @@ function initSandbox() {
     ctx.stroke();
 
     // Label pill
-    ctx.font = "700 10.5px system-ui, sans-serif";
-    const tw = ctx.measureText(label).width + 8;
+    ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+    const tw = ctx.measureText(label).width + 10;
     ctx.fillStyle = pal.labelBg;
-    ctx.fillRect(px - tw / 2, py + 11, tw, 15);
+    ctx.fillRect(px - tw / 2, py + 11, tw, 16);
+    ctx.strokeStyle = pal.labelBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px - tw / 2, py + 11, tw, 16);
     ctx.fillStyle = color;
     ctx.textAlign = "center";
-    ctx.fillText(label, px, py + 22);
+    ctx.fillText(label, px, py + 22.5);
     ctx.restore();
   }
 
@@ -720,7 +696,7 @@ function initSandbox() {
 
       ctx.fillStyle = danger ? pal.coneDangerFill : pal.coneSafeFill;
       ctx.strokeStyle = danger ? pal.coneDangerStroke : pal.coneSafeStroke;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = danger ? 2.0 : 1.4;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
       // Canvas Y is inverted, so world angle +theta maps to canvas angle -theta
@@ -743,7 +719,7 @@ function initSandbox() {
         const hit = costmap.getDist(cx, cy) < bodyR;
         const [px, py] = worldToPx(cx, cy);
         ctx.strokeStyle = hit ? pal.fpHit : pal.fpSafe;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = hit ? 1.8 : 1.5;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.arc(px, py, bodyR * pxPerM, 0, 2 * Math.PI);
@@ -767,10 +743,10 @@ function initSandbox() {
     ctx.translate(cx, cy);
     ctx.rotate(-frame.theta);
 
-    // Body rectangle
+    // Body rectangle (#1e1b29 obsidian with #d1b5ff 1.5px outline)
     ctx.fillStyle = pal.carBody;
-    ctx.strokeStyle = frame.estop ? pal.coneDangerStroke : pal[PLANNER_LABELS[activeDriver].colorKey];
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = frame.estop ? pal.estop : pal.carStroke;
+    ctx.lineWidth = frame.estop ? 2.0 : 1.5;
     ctx.beginPath();
     ctx.rect(carBack, -carHalfW, carFront - carBack, carHalfW * 2);
     ctx.fill();
@@ -778,30 +754,30 @@ function initSandbox() {
 
     // Windshield / front nose indicator
     ctx.fillStyle = frame.dir < 0 ? pal.p3Rev : pal[PLANNER_LABELS[activeDriver].colorKey];
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.24;
     ctx.fillRect(frontX - 4, -carHalfW + 3, carFront - frontX + 1, (carHalfW - 3) * 2);
     ctx.globalAlpha = 1.0;
 
     // Axles
-    ctx.strokeStyle = pal.muted;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = pal.axle;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(0, -trackHalf); ctx.lineTo(0, trackHalf);
     ctx.moveTo(frontX, -trackHalf); ctx.lineTo(frontX, trackHalf);
     ctx.moveTo(0, 0); ctx.lineTo(frontX, 0);
     ctx.stroke();
 
-    // Rear fixed wheels
-    ctx.fillStyle = pal.wheel;
+    // Rear fixed wheels (#9a94ad)
+    ctx.fillStyle = pal.wheelRear;
     ctx.fillRect(-wheelL / 2, -trackHalf - wheelW / 2, wheelL, wheelW);
     ctx.fillRect(-wheelL / 2, trackHalf - wheelW / 2, wheelL, wheelW);
 
-    // Front steerable wheels (rotated by -delta in canvas coords)
+    // Front steerable wheels (#e4d2ff, rotated by -delta in canvas coords)
     const drawFrontWheel = wy => {
       ctx.save();
       ctx.translate(frontX, wy);
       ctx.rotate(-frame.delta);
-      ctx.fillStyle = pal.wheel;
+      ctx.fillStyle = pal.wheelFront;
       ctx.fillRect(-wheelL / 2, -wheelW / 2, wheelL, wheelW);
       ctx.restore();
     };
@@ -810,20 +786,20 @@ function initSandbox() {
 
     ctx.restore();
 
-    // Live badge floating above car
+    // Live badge floating above car (FWD / REV / PAUSE / E-STOP)
     let tag = "FWD";
     let tagCol = pal.p3;
-    if (frame.estop) { tag = "E-STOP"; tagCol = "#EF4444"; }
+    if (frame.estop) { tag = "E-STOP"; tagCol = pal.estop; }
     else if (frame.dir === 0) { tag = "PAUSE"; tagCol = pal.p1; }
     else if (frame.dir < 0) { tag = "REV"; tagCol = pal.p3Rev; }
 
     ctx.save();
-    ctx.font = "800 10px system-ui, sans-serif";
+    ctx.font = "600 10px Inter, system-ui, sans-serif";
     const tw = ctx.measureText(tag).width + 10;
     ctx.fillStyle = pal.labelBg;
     ctx.fillRect(cx - tw / 2, cy - 30, tw, 15);
     ctx.strokeStyle = tagCol;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1;
     ctx.strokeRect(cx - tw / 2, cy - 30, tw, 15);
     ctx.fillStyle = tagCol;
     ctx.textAlign = "center";
@@ -868,14 +844,18 @@ function initSandbox() {
     ctx.strokeStyle = pal.wallFill;
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, w - 6, h - 6);
+    ctx.strokeStyle = pal.wallStroke;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
 
     // 3. Obstacles
     for (const obs of mapState.obstacles) {
-      const isHov = hoverTarget && hoverTarget.kind === "obs" && hoverTarget.id === obs.id;
+      const isHov = (hoverTarget && hoverTarget.kind === "obs" && hoverTarget.id === obs.id)
+        || (drag && drag.mode === "moveObs" && drag.id === obs.id);
       ctx.save();
-      ctx.fillStyle = pal.wallFill;
+      ctx.fillStyle = isHov ? pal.wallHoverFill : pal.wallFill;
       ctx.strokeStyle = isHov ? pal.wallHover : pal.wallStroke;
-      ctx.lineWidth = isHov ? 2.6 : 1.2;
+      ctx.lineWidth = isHov ? 2.0 : 1.2;
       if (obs.type === "circle") {
         const [cx, cy] = worldToPx(obs.x, obs.y);
         ctx.beginPath();
@@ -952,19 +932,19 @@ function initSandbox() {
           ctx.lineTo(x2, y2);
           ctx.stroke();
         }
-        // Highlight cusps
+        // Highlight cusps (#fbbf24 ring with dark #0d0c11 center)
         if (plan.cusps && plan.cusps.length) {
           ctx.setLineDash([]);
           for (const ci of plan.cusps) {
             const cp = pts[clamp(ci, 0, pts.length - 1)];
             const [cx, cy] = worldToPx(cp.x, cp.y);
-            ctx.fillStyle = pal.cusp;
-            ctx.beginPath(); ctx.arc(cx, cy, 6.2, 0, 2 * Math.PI); ctx.fill();
-            ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.8; ctx.stroke();
-            ctx.font = "800 10px system-ui, sans-serif";
+            ctx.fillStyle = pal.bg;
+            ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, 2 * Math.PI); ctx.fill();
+            ctx.strokeStyle = pal.cusp; ctx.lineWidth = 2.4; ctx.stroke();
+            ctx.font = "600 10px Inter, system-ui, sans-serif";
             ctx.fillStyle = pal.cusp;
             ctx.textAlign = "center";
-            ctx.fillText("CUSP", cx, cy - 10);
+            ctx.fillText("Cusp", cx, cy - 10);
           }
         }
       }
@@ -975,7 +955,7 @@ function initSandbox() {
     if (els.showP2.checked) drawPath(plans.p2, pal.p2, 2.8, [], null);
     if (els.showP3.checked) drawPath(plans.p3, pal.p3, 3.2, [], pal.p3Rev);
 
-    // 6. Intermediate Waypoints
+    // 6. Intermediate Waypoints (#e4d2ff circle with #2e1d4e index text)
     mapState.waypoints.forEach((wp, idx) => {
       const [px, py] = worldToPx(wp.x, wp.y);
       const isHov = hoverTarget && hoverTarget.kind === "wp" && hoverTarget.index === idx;
@@ -983,8 +963,8 @@ function initSandbox() {
       ctx.fillStyle = pal.wp;
       ctx.beginPath(); ctx.arc(px, py, isHov ? 8.5 : 7, 0, 2 * Math.PI); ctx.fill();
       ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 10px system-ui, sans-serif";
+      ctx.fillStyle = pal.wpText;
+      ctx.font = "700 10px Inter, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(String(idx + 1), px, py + 3.5);
       ctx.restore();
@@ -993,12 +973,12 @@ function initSandbox() {
     // 7. Start & Goal Pose Handles
     drawPoseHandle(
       mapState.start.x, mapState.start.y, mapState.start.theta,
-      pal.start, "START",
+      pal.start, "Start",
       hoverTarget && (hoverTarget.kind === "start" || hoverTarget.kind === "startHead")
     );
     drawPoseHandle(
       mapState.goal.x, mapState.goal.y, mapState.goal.theta,
-      pal.goal, "GOAL",
+      pal.goal, "Goal",
       hoverTarget && (hoverTarget.kind === "goal" || hoverTarget.kind === "goalHead")
     );
 
@@ -1018,7 +998,7 @@ function initSandbox() {
         ctx.strokeRect(px0, py0, px1 - px0, py1 - py0);
         ctx.setLineDash([]);
         ctx.fillStyle = pal.previewStroke;
-        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(`${(maxX - minX).toFixed(2)} \u00D7 ${(maxY - minY).toFixed(2)} m`, (px0 + px1) / 2, py0 - 6);
       } else {
@@ -1027,7 +1007,7 @@ function initSandbox() {
         ctx.beginPath(); ctx.arc(cx, cy, r * pxPerM, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = pal.previewStroke;
-        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(`r = ${r.toFixed(2)} m`, cx, cy - r * pxPerM - 6);
       }
@@ -1043,15 +1023,18 @@ function initSandbox() {
     ctx.save();
     ctx.fillStyle = pal.labelBg;
     ctx.fillRect(14, h - 32, barPx + 48, 22);
-    ctx.strokeStyle = pal.text;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = pal.labelBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(14, h - 32, barPx + 48, 22);
+    ctx.strokeStyle = pal.scaleText;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(22, h - 20); ctx.lineTo(22 + barPx, h - 20);
     ctx.moveTo(22, h - 25); ctx.lineTo(22, h - 15);
     ctx.moveTo(22 + barPx, h - 25); ctx.lineTo(22 + barPx, h - 15);
     ctx.stroke();
-    ctx.fillStyle = pal.text;
-    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.fillStyle = pal.scaleText;
+    ctx.font = "600 11px Inter, system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.fillText("1.0 m", 28 + barPx, h - 16);
     ctx.restore();
@@ -1071,8 +1054,8 @@ function initSandbox() {
     const ph = h - padT - padB;
 
     if (frames.length < 2) {
-      tctx.fillStyle = pal.muted;
-      tctx.font = "600 12.5px system-ui, sans-serif";
+      tctx.fillStyle = pal.telemLabel;
+      tctx.font = "500 12.5px Inter, system-ui, sans-serif";
       tctx.textAlign = "center";
       tctx.fillText("No simulated trajectory for active planner.", w / 2, h / 2);
       els.telemSummary.textContent = "Select a solvable planner or adjust obstacles to inspect live steering & velocity telemetry.";
@@ -1089,27 +1072,27 @@ function initSandbox() {
     const vMin = -0.65, vMax = 1.25;
     const yVel = v => padT + ph - ((clamp(v, vMin, vMax) - vMin) / (vMax - vMin)) * ph;
 
-    // Grid + Left axis (Steering deg) + Right axis (Velocity m/s)
-    tctx.font = "600 10.5px system-ui, sans-serif";
+    // Grid + Left axis (Steering deg, #d1b5ff) + Right axis (Velocity m/s, #8ab4f8)
+    tctx.font = "500 10.5px Inter, system-ui, sans-serif";
     [-30, -15, 0, 15, 30].forEach(deg => {
       const y = padT + ph / 2 - (deg / maxSteerDeg) * (ph / 2);
-      tctx.strokeStyle = deg === 0 ? pal.axis : pal.gridMinor;
+      tctx.strokeStyle = deg === 0 ? pal.telemAxis : pal.telemGrid;
       tctx.lineWidth = deg === 0 ? 1.2 : 1;
       tctx.beginPath(); tctx.moveTo(padL, y); tctx.lineTo(w - padR, y); tctx.stroke();
-      tctx.fillStyle = pal.p2;
+      tctx.fillStyle = pal.telemSteer;
       tctx.textAlign = "right";
       tctx.fillText(`${deg}\u00B0`, padL - 6, y + 3.5);
     });
     [-0.5, 0.0, 0.5, 1.0].forEach(v => {
       const y = yVel(v);
-      tctx.fillStyle = pal.p3;
+      tctx.fillStyle = pal.telemVel;
       tctx.textAlign = "left";
       tctx.fillText(`${v.toFixed(1)}`, w - padR + 6, y + 3.5);
     });
 
-    // Velocity curve v(t)
-    tctx.strokeStyle = pal.p3;
-    tctx.lineWidth = 2.1;
+    // Velocity curve v(t) (#8ab4f8)
+    tctx.strokeStyle = pal.telemVel;
+    tctx.lineWidth = 2.0;
     tctx.setLineDash([5, 3]);
     tctx.beginPath();
     frames.forEach((f, i) => {
@@ -1119,9 +1102,9 @@ function initSandbox() {
     tctx.stroke();
     tctx.setLineDash([]);
 
-    // Steering curve delta(t)
-    tctx.strokeStyle = pal.p2;
-    tctx.lineWidth = 2.3;
+    // Steering curve delta(t) (#d1b5ff)
+    tctx.strokeStyle = pal.telemSteer;
+    tctx.lineWidth = 2.2;
     tctx.beginPath();
     frames.forEach((f, i) => {
       const x = xAt(f.t), y = ySteer(f.delta);
@@ -1129,23 +1112,26 @@ function initSandbox() {
     });
     tctx.stroke();
 
-    // Active playback cursor
+    // Active playback cursor (#e6b468)
     const idx = clamp(Math.floor(playFrameIdx), 0, frames.length - 1);
     const cur = frames[idx];
     const cx = xAt(cur.t);
-    tctx.strokeStyle = pal.p1;
-    tctx.lineWidth = 1.8;
+    tctx.strokeStyle = pal.telemCursor;
+    tctx.lineWidth = 1.6;
     tctx.beginPath(); tctx.moveTo(cx, padT); tctx.lineTo(cx, h - padB); tctx.stroke();
 
-    tctx.fillStyle = pal.p2;
-    tctx.beginPath(); tctx.arc(cx, ySteer(cur.delta), 4.2, 0, 2 * Math.PI); tctx.fill();
-    tctx.fillStyle = pal.p3;
-    tctx.beginPath(); tctx.arc(cx, yVel(cur.v), 4.2, 0, 2 * Math.PI); tctx.fill();
+    tctx.fillStyle = pal.telemSteer;
+    tctx.strokeStyle = pal.bg;
+    tctx.lineWidth = 1.4;
+    tctx.beginPath(); tctx.arc(cx, ySteer(cur.delta), 4.2, 0, 2 * Math.PI); tctx.fill(); tctx.stroke();
 
-    // Time ticks
+    tctx.fillStyle = pal.telemVel;
+    tctx.beginPath(); tctx.arc(cx, yVel(cur.v), 4.2, 0, 2 * Math.PI); tctx.fill(); tctx.stroke();
+
+    // Time ticks (tabular labels, rgba(255,255,255,0.58))
     for (let i = 0; i <= 4; i++) {
       const t = (i / 4) * maxT;
-      tctx.fillStyle = pal.muted;
+      tctx.fillStyle = pal.telemLabel;
       tctx.textAlign = "center";
       tctx.fillText(`${t.toFixed(1)} s`, xAt(t), h - 8);
     }
